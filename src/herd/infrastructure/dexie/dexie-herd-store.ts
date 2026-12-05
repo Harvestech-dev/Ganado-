@@ -55,12 +55,25 @@ export async function createDexieHerdStore(db: GanadoDatabase, seed: HerdSnapsho
     },
     animals: {
       findByLot: async (lotId) => (await db.animals.where('lotId').equals(lotId).toArray()).sort(byTag),
+      findAll: () => db.animals.toArray(),
       findById: async (id) => (await db.animals.get(id)) ?? null,
+      add: async (animal) => {
+        await db.animals.add(animal);
+      },
+      save: async (animal) => {
+        await db.animals.put(animal);
+      },
+      remove: async (id) => {
+        await db.animals.delete(id);
+      },
     },
     weighings: {
       findByAnimalIds: (ids) => db.weighings.where('animalId').anyOf([...ids]).toArray(),
       add: async (weighing) => {
         await db.weighings.add(weighing);
+      },
+      removeByAnimal: async (animalId) => {
+        await db.weighings.where('animalId').equals(animalId).delete();
       },
     },
   };

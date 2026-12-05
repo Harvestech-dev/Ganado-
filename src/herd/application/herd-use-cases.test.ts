@@ -1,32 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { maxDeviationFromExpected } from '../domain/weight-plausibility';
 import { InvalidWeightError } from '../domain/weighing';
-import { createInMemoryHerdStore } from '../infrastructure/in-memory-herd-store';
 import { getLotOverview } from './get-lot-overview';
 import { InvalidLotSettingsError } from '../domain/lot';
-import { LotNotFoundError } from './get-lot-overview';
-import { AnimalNotFoundError, ImplausibleWeightError, registerWeighing } from './register-weighing';
+import { AnimalNotFoundError, LotNotFoundError } from './lookups';
+import { ImplausibleWeightError, registerWeighing } from './register-weighing';
 import { updateLotSettings } from './update-lot-settings';
-
-const NOW = new Date(2026, 11, 2, 9, 30);
+import { createTestDeps, NOW } from './test-support';
 
 const setup = () => {
-  const store = createInMemoryHerdStore({
-    lots: [{ id: 'lot-1', name: 'Lote piloto', targetDailyGainKg: 1, dailyCostPerHead: 1800, maxWeightDeviation: 0.15 }],
-    animals: [{ id: 'TR-101', lotId: 'lot-1', tag: '101', breed: 'Brangus', sex: 'male' }],
-    weighings: [
-      { id: 'w0', animalId: 'TR-101', weightKg: 300, weighedAt: new Date(2026, 10, 2) },
-      { id: 'w1', animalId: 'TR-101', weightKg: 320, weighedAt: new Date(2026, 10, 22) },
-    ],
-  });
-  let seq = 0;
-  const deps = {
-    ...store,
-    clock: () => NOW,
-    newId: () => `new-${++seq}`,
-    plausibilityFor: (lot: { maxWeightDeviation: number }) => maxDeviationFromExpected(lot.maxWeightDeviation),
-  };
-  return { overview: getLotOverview(deps), register: registerWeighing(deps), updateSettings: updateLotSettings(deps), store };
+  const deps = createTestDeps();
+  return { overview: getLotOverview(deps), register: registerWeighing(deps), updateSettings: updateLotSettings(deps), store: deps };
 };
 
 describe('getLotOverview', () => {

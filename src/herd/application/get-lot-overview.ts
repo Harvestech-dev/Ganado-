@@ -1,48 +1,53 @@
+import { canDelete, isActive, type Animal, type AnimalExit } from '../domain/animal';
 import type { Lot } from '../domain/lot';
 import { summarizeLot, type LotSummary } from '../domain/lot-summary';
 import { assessPerformance } from '../domain/performance';
 import { weightCurve, type WeightCurvePoint } from '../domain/weight-curve';
 import type { Weighing } from '../domain/weighing';
-import { toAnimalOverview, type AnimalOverview } from './animal-overview';
+import { toAnimalOverview, toExitedAnimalOverview, type AnimalOverview, type ExitedAnimalOverview } from './animal-overview';
+import { findLotOrThrow } from './lookups';
 import type { Clock, HerdStore } from './ports';
 
 export interface LotOverview {
   readonly lot: Lot;
+  /** Active animals, in chute order. The summary and the weight curve only count these. */
   readonly animals: AnimalOverview[];
+  readonly exitedAnimals: ExitedAnimalOverview[];
   readonly summary: LotSummary;
   readonly weightCurve: WeightCurvePoint[];
 }
 
-export class LotNotFoundError extends Error {
-  constructor(lotId: string) {
-    super(`Lot not found: ${lotId}`);
-    this.name = 'LotNotFoundError';
-  }
-}
-
 type Deps = Pick<HerdStore, 'lots' | 'animals' | 'weighings'> & { clock: Clock };
+
+const hasExited = (animal: Animal): animal is Animal & { exit: AnimalExit } => !isActive(animal);
 
 export const getLotOverview =
   ({ lots, animals, weighings, clock }: Deps) =>
   async ({ lotId }: { lotId: string }): Promise<LotOverview> => {
-    const lot = await lots.findById(lotId);
-    if (!lot) throw new LotNotFoundError(lotId);
-
+    const lot = await findLotOrThrow(lots, lotId);
     const herd = await animals.findByLot(lotId);
     const history = groupByAnimal(await weighings.findByAnimalIds(herd.map((a) => a.id)));
+    const target = lot.targetDailyGainKg;
     const today = clock();
 
-    const target = lot.targetDailyGainKg;
-    const assessed = herd.map((animal) => {
+    const assess = (animal: Animal) => assessPerformance(history.get(animal.id) ?? [], target);
+    const active = herd.filter(isActive).map((animal) => {
       const animalWeighings = history.get(animal.id) ?? [];
-      return { animal, performance: assessPerformance(animalWeighings, target), curve: weightCurve([animalWeighings], target) };
+      return { animal, animalWeighings, performance: assess(animal) };
     });
 
     return {
       lot,
-      animals: assessed.map(({ animal, performance, curve }) => toAnimalOverview(animal, performance, curve, target, today)),
-      summary: summarizeLot(assessed.map(({ performance }) => performance), target),
-      weightCurve: weightCurve([...history.values()], target),
+      animals: active.map(({ animal, animalWeighings, performance }) =>
+        toAnimalOverview(animal, performance, weightCurve([animalWeighings], target), {
+          targetDailyGainKg: target,
+          today,
+          deletable: canDelete(animal, animalWeighings),
+        }),
+      ),
+      exitedAnimals: herd.filter(hasExited).map((animal) => toExitedAnimalOverview(animal, assess(animal))),
+      summary: summarizeLot(active.map(({ performance }) => performance), target),
+      weightCurve: weightCurve(active.map(({ animalWeighings }) => animalWeighings), target),
     };
   };
 

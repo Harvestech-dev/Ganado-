@@ -4,6 +4,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
+/**
+ * When to date a weighing taken on `day`: now if it is today (so it orders after earlier weighings of the day),
+ * otherwise the start of that day.
+ */
+export const momentOn = (day: Date, now: Date) => (startOfDay(day).getTime() === startOfDay(now).getTime() ? now : startOfDay(day));
+
 /** Whole calendar days between two dates; rounding absorbs daylight-saving shifts. */
 export const calendarDaysBetween = (from: Date, to: Date) =>
   Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);

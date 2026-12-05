@@ -4,6 +4,8 @@ import type { Weighing } from './weighing';
 export type PerformanceStatus = 'excellent' | 'ok' | 'warning' | 'critical' | 'insufficient-data';
 
 export interface AnimalPerformance {
+  /** Day of the entry weighing: the animal's entry date. */
+  readonly entryDate: Date;
   readonly entryWeightKg: number;
   readonly previousWeightKg: number | null;
   readonly currentWeightKg: number;
@@ -40,6 +42,7 @@ export function assessPerformance(weighings: readonly Weighing[], targetDailyGai
   const periodDailyGainKg = previous ? (current.weightKg - previous.weightKg) / periodDays : null;
 
   return {
+    entryDate: entry.weighedAt,
     entryWeightKg: entry.weightKg,
     previousWeightKg: previous?.weightKg ?? null,
     currentWeightKg: current.weightKg,
