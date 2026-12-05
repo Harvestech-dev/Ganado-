@@ -1,0 +1,33 @@
+# Animal CRUD (cabezas de ganado)
+
+Objective: create, read, edit and remove animals of the lot without losing their history. Branch: none (folder is not a git repository yet, so no work-unit commits). Delivery: local. Test runner: Vitest (`npm test`).
+
+## Specs
+
+- **S1 — Alta.** The user asked for a CRUD of cattle heads ("quiero que pensemos en CRUD de cabezas de ganado"). At registration the animal records caravana (tag), RFID (optional), raza (optional) and, as agreed: "sexo, fecha de ingreso y origen o proveedor". Sex is required for new animals; origin is optional free text. The entry weight is required and is stored as the animal's first weighing, dated on the entry date, so an animal never exists without weighings.
+- **S2 — Validation.** Tag required (trimmed, at most 12 characters); RFID, when given, has 15 digits (spaces allowed); entry date not in the future; entry weight positive. Assumption: the tag is unique among active animals (it may be reused after an exit); the RFID is unique among all animals, active or not. The domain enforces it, not the screen.
+- **S3 — Consulta.** A "Rodeo" tab lists active animals with a search by caravana or RFID, and a ficha per animal: its data, its weighing history and its weight curve. Exited animals are listed apart.
+- **S4 — Modificación.** Tag, RFID, breed, sex and origin can be corrected, with the same validation and uniqueness (excluding the animal itself). Entry date and weight are not editable (they are the first weighing; weighings stay append-only).
+- **S5 — Baja.** Exit with reason (venta, muerte, transferencia) and date, not before the entry date nor in the future; for a sale an optional exit weight is stored as a weighing on that date. An exited animal leaves the chute, the dashboard and the lot figures, but its history is kept. It cannot exit twice.
+- **S6 — Eliminar.** Real deletion only for a loading mistake: an active animal with no weighing besides the entry one. It removes the animal and its entry weighing.
+- **S7 — Existing data.** Animals stored before this feature get sex "sin dato" (null) and no origin through a Dexie migration; nothing else changes. Existing screens keep working.
+- **S8 — Standards.** SOLID, KISS, DRY; outdoor A11y (sunlight contrast, ≥48px targets, visible labels, errors next to fields, never color alone).
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|----|-------|-------|--------|----------|
+| T1 | S1, S2, S4, S5, S6 | inline | done | RED: 14 failing (createAnimal is not a function) → GREEN: animal.test.ts 15 passed; suite 112 passed |
+| T2 | S1, S3–S6 | inline | pending | use cases + overview excludes exited |
+| T3 | S1, S6, S7 | inline | pending | stores, Dexie v3 migration, seed, contract tests |
+| T4 | S1, S3, S8 | inline | pending | Rodeo tab: list, search, alta form |
+| T5 | S3–S6, S8 | inline | pending | ficha: history, edit, baja, delete |
+| T6 | all | inline | pending | README, browser check |
+
+Route evidence: one understood feature with sequential dependencies (T2 needs T1, T4–T5 need T2–T3); no parallel units, so no writer delegation.
+
+## Log
+
+- **L1 (2026-12-05, user):** "en el documento de especificaciones téctnicas esta! Vamos a usar Node.js con PostgreSQL [...] De todas formas no quiero avanzar con eso aún... quiero que pensemos en CRUD de cabezas de ganado antes"
+- **L2 (2026-12-05, user):** "sí, vamos con eso: sexo, fecha de ingreso y origen o proveedor" — accepts the proposal (alta with entry weighing, ficha, edit, baja with reason instead of plain delete, delete only for loading mistakes, Rodeo tab).
+- **L3:** Entry date is not stored on the animal: it is the date of the entry weighing (single source of truth). Exit weight is a weighing, not a field.

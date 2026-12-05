@@ -1,0 +1,3020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="vitals">
+  <title>GANADO$ — Gestión Económica Ganadera (MVP Piloto 30 Terneros)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@300..900&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+
+      /* Shared semantic & derived tokens */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+      --positive-bg: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      --warning-bg: color-mix(in srgb, var(--data-3) 14%, var(--background));
+      --warning-ink: #7a4800;
+      --error-bg: color-mix(in srgb, var(--error) 10%, var(--background));
+      --primary-hover: color-mix(in srgb, var(--primary) 84%, var(--on-surface));
+      --tertiary-hover: color-mix(in srgb, var(--tertiary) 84%, var(--on-surface));
+      --flash-bg: color-mix(in srgb, var(--tertiary) 20%, var(--background));
+      --keypad-shadow: 0 2px 0 var(--outline-variant);
+
+      /* Type scale (Dashboard / Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      border-top: var(--top-bar);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Top Header */
+    .app-header {
+      background: var(--background);
+      border-bottom: var(--card-border);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .brand-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .brand-accent {
+      color: var(--primary);
+    }
+    .brand-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--body-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-positive {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-positive:hover:not(:disabled) { background: var(--tertiary-hover); }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-container-low); }
+    .btn-subtle {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-subtle:hover:not(:disabled) { background: var(--surface-container); }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--positive-bg);
+      color: var(--secondary);
+      white-space: nowrap;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="warning"] {
+      background: var(--warning-bg);
+      color: var(--warning-ink);
+    }
+    .chip[data-status="alert"] {
+      background: var(--error-bg);
+      color: var(--error);
+    }
+    .chip[data-status="neutral"] {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border: var(--card-border);
+    }
+
+    /* Main Mode Navigation */
+    .mode-nav-wrap {
+      background: var(--background);
+      border-bottom: var(--card-border);
+      padding: 0 var(--space-lg);
+    }
+    .mode-nav {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: stretch;
+      gap: var(--space-sm);
+      overflow-x: auto;
+      padding: var(--space-sm) 0;
+    }
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .mode-tab:hover {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+    .mode-tab.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      box-shadow: var(--card-lift);
+    }
+    .mode-tab.is-field-featured:not(.is-active) {
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      background: var(--surface-container-low);
+    }
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .mode-tab.is-active .tab-badge {
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    /* Tab Panels */
+    .tab-panel { display: none; }
+    .tab-panel.is-active {
+      display: grid;
+      gap: var(--space-lg);
+      animation: fadeSlideIn var(--dur-short) var(--ease-out);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Status Cards (Vitals treatment 1) */
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="warning"] { border-left-color: var(--data-3); }
+    .status-card[data-status="alert"] { border-left-color: var(--error); }
+
+    .panel-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      letter-spacing: -0.015em;
+      line-height: 1.12;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-lede {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    /* Progress Banner (Modo Manga) */
+    .manga-progress-bar-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .progress-info {
+      flex: 1 1 260px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .progress-text-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .progress-headline {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--subhead-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .progress-pct {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+    .progress-track {
+      height: 12px;
+      width: 100%;
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-full);
+      border: var(--card-border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--tertiary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .submode-toggle {
+      display: inline-flex;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      gap: var(--space-xs);
+    }
+    .submode-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 0;
+      border-radius: calc(var(--rounded) - 2px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .submode-btn.is-active {
+      background: var(--background);
+      color: var(--on-surface);
+      box-shadow: var(--card-lift);
+    }
+
+    /* MODO MANGA: High-Contrast Field Grid */
+    .manga-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .animal-stage-card {
+      background: var(--background);
+      border: 2px solid var(--on-surface);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      position: relative;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .animal-stage-card.is-flashing {
+      background: var(--flash-bg);
+    }
+
+    .tag-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .tag-stepper {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn-step {
+      min-width: 52px;
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 800;
+      font-size: var(--body-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+    }
+    .btn-step:hover { background: var(--surface-container); }
+
+    .tag-select-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1 1 180px;
+      max-width: 260px;
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .field-select, .field-input {
+      min-height: 46px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 700;
+    }
+    .field-select {
+      padding-right: var(--space-xl);
+    }
+
+    .caravana-hero {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-left: 6px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .caravana-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .caravana-id {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: clamp(2.5rem, 2rem + 2.5vw, 3.75rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .rfid-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .ref-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .ref-tile {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .ref-tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+    }
+    .ref-tile-val {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .ref-tile-sub {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 700;
+    }
+
+    .flash-banner {
+      display: none;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--positive-bg);
+      border-left: 5px solid var(--tertiary);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+    }
+    .flash-banner.is-visible { display: flex; }
+
+    .validation-banner {
+      display: none;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--warning-bg);
+      border-left: 5px solid var(--data-3);
+      color: var(--warning-ink);
+      font-weight: 700;
+      font-size: var(--body-size);
+    }
+    .validation-banner.is-visible { display: flex; }
+
+    /* Keypad Column */
+    .keypad-card {
+      background: var(--background);
+      border: 2px solid var(--on-surface);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .weight-readout-box {
+      background: var(--surface-container-low);
+      border: 2px solid var(--on-surface);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .weight-readout-val {
+      font-family: var(--font-headline);
+      font-weight: 900;
+      font-size: clamp(2.5rem, 2rem + 2vw, 3.25rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--on-surface);
+    }
+    .weight-readout-val.is-placeholder {
+      color: var(--on-surface-variant);
+    }
+    .weight-readout-unit {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      color: var(--on-surface-variant);
+    }
+
+    .quick-adjust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .btn-quick {
+      flex: 1 1 auto;
+      min-height: 46px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .btn-quick:hover { background: var(--surface-container-high); }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .key-btn {
+      min-height: 64px;
+      border-radius: var(--rounded);
+      border: 2px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.75rem;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      box-shadow: var(--keypad-shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .key-btn:hover { background: var(--surface-container-low); }
+    .key-btn:active { transform: translateY(2px); box-shadow: none; }
+    .key-btn.is-utility {
+      background: var(--surface-container-low);
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .btn-save-next {
+      min-height: 74px;
+      width: 100%;
+      border: 0;
+      border-radius: var(--rounded);
+      background: var(--tertiary);
+      color: var(--on-primary);
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.375rem;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      box-shadow: var(--card-lift);
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-save-next:hover { background: var(--tertiary-hover); }
+    .btn-save-next:active { transform: translateY(2px); }
+
+    .secondary-manga-actions {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .secondary-manga-actions .btn { flex: 1 1 140px; }
+
+    /* Planilla Rápida (List view in Modo Manga) */
+    .planilla-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .filter-pill {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--body-size);
+      cursor: pointer;
+    }
+    .filter-pill.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      background: var(--background);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    table.data-table th {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: var(--space-md);
+      border-bottom: var(--card-border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--card-border);
+      vertical-align: middle;
+    }
+    table.data-table tr:last-child td { border-bottom: 0; }
+    table.data-table tr.is-row-alert {
+      background: var(--error-bg);
+    }
+    .num-cell {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .inline-weight-input {
+      width: 96px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 2px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.0625rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    /* DASHBOARD EJECUTIVO */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-caption {
+      margin-top: var(--space-xs);
+      font-size: var(--body-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    .kpi-caption.is-ok { color: var(--tertiary); }
+    .kpi-caption.is-alert { color: var(--error); }
+    .kpi-caption.is-warning { color: var(--warning-ink); }
+
+    .alerts-strip {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: 5px solid var(--error);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .alerts-strip.is-clean {
+      border-left-color: var(--tertiary);
+    }
+    .alert-items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .alert-item-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .chart-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      margin: 0;
+    }
+    .chart-box {
+      position: relative;
+      height: 320px;
+      min-height: 320px;
+      width: 100%;
+    }
+
+    /* SIMULADOR ECONOMICO */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .sim-inputs-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .slider-number-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .slider-number-row input[type="range"] {
+      flex: 1 1 auto;
+      accent-color: var(--primary);
+      min-height: 36px;
+      cursor: pointer;
+    }
+    .slider-number-row input[type="number"] {
+      width: 112px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--body-size);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--on-surface);
+      background: var(--background);
+    }
+
+    .preset-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .preset-btn {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      cursor: pointer;
+      text-align: left;
+    }
+    .preset-btn:hover { background: var(--surface-container); }
+    .preset-btn.is-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    .sim-outputs-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .scenario-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-top: 4px solid var(--outline-variant);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .scenario-card.is-winner {
+      border-color: var(--tertiary);
+      border-top-width: 6px;
+      box-shadow: var(--card-lift);
+    }
+    .scenario-metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+      font-size: var(--body-size);
+      border-bottom: var(--card-border);
+      padding-bottom: var(--space-xs);
+    }
+    .scenario-metric-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .scenario-big-delta {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.5rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .scenario-big-delta.is-pos { color: var(--tertiary); }
+    .scenario-big-delta.is-neg { color: var(--error); }
+
+    /* Footer */
+    .app-footer {
+      margin-top: auto;
+      padding: var(--space-lg);
+      border-top: var(--card-border);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+    }
+    .footer-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .manga-workspace { grid-template-columns: 1fr; }
+      .sim-layout { grid-template-columns: 1fr; }
+      .scenarios-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-md); }
+      .app-header { padding: var(--space-md); }
+      .mode-nav-wrap { padding: 0 var(--space-md); }
+      .ref-metrics-grid { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .key-btn { min-height: 60px; font-size: 1.5rem; }
+      .btn-save-next { min-height: 68px; font-size: 1.25rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-row">
+          <h1 class="brand-title">GANADO<span class="brand-accent">$</span></h1>
+          <span class="chip" data-status="info">Piloto 30 Terneros · Centro de Santa Fe</span>
+        </div>
+        <div class="brand-meta">
+          Gestión Económica Ganadera · Integración Hook / RFID ISO 134,2 kHz · Referencia De Campo a Campo
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-offline-toggle" class="btn btn-subtle" onclick="toggleOfflineMode()">
+          <i data-lucide="wifi" aria-hidden="true"></i>
+          <span id="offline-label">En línea · Sincronizado</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="exportLotCsv()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Exportar CSV</span>
+        </button>
+        <button type="button" id="btn-reset-demo" class="btn btn-subtle" onclick="handleResetClick(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Reiniciar piloto</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mode-nav-wrap" aria-label="Modos de operación">
+    <div class="mode-nav" role="tablist">
+      <button type="button" role="tab" id="tab-btn-manga" class="mode-tab is-field-featured is-active" aria-selected="true" onclick="switchTab('manga')">
+        <i data-lucide="tablet-smartphone" aria-hidden="true"></i>
+        <span>Modo Manga / Carga Rápida</span>
+        <span class="tab-badge" id="badge-manga-progress">14/30</span>
+      </button>
+      <button type="button" role="tab" id="tab-btn-dashboard" class="mode-tab" aria-selected="false" onclick="switchTab('dashboard')">
+        <i data-lucide="bar-chart-3" aria-hidden="true"></i>
+        <span>Dashboard Ejecutivo</span>
+        <span class="tab-badge" id="badge-alerts-count">3 alertas</span>
+      </button>
+      <button type="button" role="tab" id="tab-btn-simulador" class="mode-tab" aria-selected="false" onclick="switchTab('simulador')">
+        <i data-lucide="calculator" aria-hidden="true"></i>
+        <span>Simulador de Margen y Venta</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="page-grid">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: MODO MANGA / CARGA RAPIDA DE CAMPO                           -->
+    <!-- =================================================================== -->
+    <section id="panel-manga" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-manga">
+
+      <div class="manga-progress-bar-card">
+        <div class="progress-info">
+          <div class="progress-text-row">
+            <span class="progress-headline" id="manga-progress-text">Pesados 14 de 30 terneros</span>
+            <span class="progress-pct" id="manga-progress-pct">47%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="14" id="manga-progress-track">
+            <div class="progress-fill" id="manga-progress-fill" style="width: 47%;"></div>
+          </div>
+        </div>
+
+        <div class="submode-toggle" role="group" aria-label="Vista de carga">
+          <button type="button" id="subbtn-teclado" class="submode-btn is-active" onclick="switchMangaSubmode('teclado')">
+            <i data-lucide="grid" aria-hidden="true"></i>
+            <span>Teclado de Manga</span>
+          </button>
+          <button type="button" id="subbtn-planilla" class="submode-btn" onclick="switchMangaSubmode('planilla')">
+            <i data-lucide="list-checks" aria-hidden="true"></i>
+            <span>Planilla Digital Rápida</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SUBMODE A: TECLADO GIGANTE DE MANGA -->
+      <div id="manga-sub-teclado" class="manga-workspace">
+        <!-- Left: Giant Animal Card -->
+        <div class="animal-stage-card" id="animal-stage-card">
+          <div class="tag-nav-bar">
+            <div class="tag-stepper">
+              <button type="button" class="btn-step" onclick="stepAnimal(-1)" aria-label="Caravana anterior">
+                <i data-lucide="chevron-left" aria-hidden="true"></i>
+                <span>Ant.</span>
+              </button>
+              <button type="button" class="btn-step" onclick="stepAnimal(1)" aria-label="Caravana siguiente">
+                <span>Sig.</span>
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="tag-select-wrap">
+              <label class="field-label" for="manga-tag-select">Saltar a caravana</label>
+              <select id="manga-tag-select" class="field-select" onchange="selectAnimalById(this.value)"></select>
+            </div>
+          </div>
+
+          <div class="caravana-hero">
+            <div class="caravana-kicker">
+              <span class="chip" id="manga-animal-status-chip" data-status="warning">Pendiente de pesaje hoy</span>
+              <span class="chip" id="manga-animal-breed-chip" data-status="info">Aberdeen Angus</span>
+            </div>
+            <h2 class="caravana-id" id="manga-caravana-id">Caravana #104</h2>
+            <div class="rfid-line">
+              <span>RFID ISO 134,2 kHz: <strong id="manga-rfid-code">032 0000 10148104</strong></span>
+              <button type="button" class="btn btn-subtle" style="min-height: 36px; padding: 4px 10px; font-size: 0.75rem;" onclick="simulateRfidNextPending()">
+                <i data-lucide="radio" aria-hidden="true"></i>
+                <span>Simular lectura bastón RFID</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ref-metrics-grid">
+            <div class="ref-tile">
+              <span class="ref-tile-label">Peso anterior (17/11)</span>
+              <span class="ref-tile-val" id="manga-prev-weight">312 kg</span>
+              <span class="ref-tile-sub" id="manga-days-elapsed">Hace 15 días</span>
+            </div>
+            <div class="ref-tile">
+              <span class="ref-tile-label">Peso esperado hoy</span>
+              <span class="ref-tile-val" id="manga-exp-weight">323 kg</span>
+              <span class="ref-tile-sub" id="manga-exp-gdp">Meta: 0,75 kg/día</span>
+            </div>
+            <div class="ref-tile" id="manga-live-delta-tile">
+              <span class="ref-tile-label">Variación / GDP actual</span>
+              <span class="ref-tile-val" id="manga-live-delta">—</span>
+              <span class="ref-tile-sub" id="manga-live-gdp">Ingresá peso</span>
+            </div>
+          </div>
+
+          <div id="manga-flash-banner" class="flash-banner" role="status" aria-live="polite">
+            <i data-lucide="check-circle-2" aria-hidden="true"></i>
+            <span id="manga-flash-text">Pesada registrada</span>
+          </div>
+
+          <div id="manga-validation-banner" class="validation-banner" role="alert">
+            <i data-lucide="alert-triangle" aria-hidden="true"></i>
+            <span id="manga-validation-text">Lectura atípica detectada: verificá el visor de la balanza antes de guardar.</span>
+          </div>
+        </div>
+
+        <!-- Right: Giant Keypad -->
+        <div class="keypad-card">
+          <div class="weight-readout-box" aria-live="polite">
+            <span class="weight-readout-val is-placeholder" id="keypad-display">0</span>
+            <span class="weight-readout-unit">kg</span>
+          </div>
+
+          <div class="quick-adjust-row">
+            <button type="button" class="btn-quick" id="btn-use-expected" onclick="useExpectedWeight()">Usar esperado (323 kg)</button>
+            <button type="button" class="btn-quick" onclick="nudgeWeight(-2)">-2 kg</button>
+            <button type="button" class="btn-quick" onclick="nudgeWeight(2)">+2 kg</button>
+            <button type="button" class="btn-quick" onclick="nudgeWeight(5)">+5 kg</button>
+          </div>
+
+          <div class="keypad-grid" role="group" aria-label="Teclado numérico de pesaje">
+            <button type="button" class="key-btn" onclick="pressDigit('1')">1</button>
+            <button type="button" class="key-btn" onclick="pressDigit('2')">2</button>
+            <button type="button" class="key-btn" onclick="pressDigit('3')">3</button>
+            <button type="button" class="key-btn" onclick="pressDigit('4')">4</button>
+            <button type="button" class="key-btn" onclick="pressDigit('5')">5</button>
+            <button type="button" class="key-btn" onclick="pressDigit('6')">6</button>
+            <button type="button" class="key-btn" onclick="pressDigit('7')">7</button>
+            <button type="button" class="key-btn" onclick="pressDigit('8')">8</button>
+            <button type="button" class="key-btn" onclick="pressDigit('9')">9</button>
+            <button type="button" class="key-btn is-utility" onclick="clearWeightInput()">Limpiar</button>
+            <button type="button" class="key-btn" onclick="pressDigit('0')">0</button>
+            <button type="button" class="key-btn is-utility" onclick="backspaceDigit()" aria-label="Borrar último dígito">⌫ Borrar</button>
+          </div>
+
+          <button type="button" id="btn-save-next" class="btn-save-next" onclick="saveAndNext()">
+            <i data-lucide="check" aria-hidden="true"></i>
+            <span id="btn-save-next-label">GUARDAR Y SIGUIENTE</span>
+          </button>
+
+          <div class="secondary-manga-actions">
+            <button type="button" class="btn btn-subtle" onclick="skipToNextPending()">
+              <i data-lucide="skip-forward" aria-hidden="true"></i>
+              <span>Saltar al próximo pendiente</span>
+            </button>
+            <button type="button" class="btn btn-subtle" onclick="simulateHookImport()">
+              <i data-lucide="file-spreadsheet" aria-hidden="true"></i>
+              <span>Simular importación Hook (.CSV)</span>
+            </button>
+          </div>
+          <div id="hook-import-msg" style="font-size: var(--label-size); color: var(--on-surface-variant); font-weight: 700;"></div>
+        </div>
+      </div>
+
+      <!-- SUBMODE B: PLANILLA DIGITAL RAPIDA -->
+      <div id="manga-sub-planilla" class="panel-card" style="display: none;">
+        <div class="planilla-toolbar">
+          <div class="filter-pills" role="group" aria-label="Filtrar planilla">
+            <button type="button" class="filter-pill is-active" id="planilla-filter-all" onclick="setPlanillaFilter('all')">Todos (30)</button>
+            <button type="button" class="filter-pill" id="planilla-filter-pending" onclick="setPlanillaFilter('pending')">Pendientes (16)</button>
+            <button type="button" class="filter-pill" id="planilla-filter-weighed" onclick="setPlanillaFilter('weighed')">Pesados (14)</button>
+            <button type="button" class="filter-pill" id="planilla-filter-alert" onclick="setPlanillaFilter('alert')">Alerta GDP (3)</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 4px; min-width: 220px;">
+            <label class="field-label" for="planilla-search">Buscar caravana o raza</label>
+            <input type="text" id="planilla-search" class="field-input" placeholder="Ej: 104 o Angus" oninput="renderPlanillaTable()">
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Caravana</th>
+                <th>Raza</th>
+                <th>Peso Ant. (17/11)</th>
+                <th>Esperado Hoy</th>
+                <th>Peso Actual (kg)</th>
+                <th>GDP Real</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="planilla-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: DASHBOARD EJECUTIVO DE METRICAS Y ANALISIS                   -->
+    <!-- =================================================================== -->
+    <section id="panel-dashboard" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-dashboard">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Resumen Productivo del Lote Piloto (30 Terneros)</h2>
+          <p class="section-lede">Indicadores calculados sobre las pesadas registradas en el período de 15 días (17/11/2026 al 02/12/2026) y costo de ración de recría/engorde.</p>
+        </div>
+        <span class="chip" data-status="info" id="dash-weighed-chip">14 / 30 pesados en la jornada actual</span>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="status-card" data-status="ok" id="kpi-card-weight">
+          <div class="kpi-label">Peso promedio actual</div>
+          <div class="kpi-value" id="kpi-avg-weight">336,4 kg</div>
+          <div class="kpi-caption is-ok" id="kpi-avg-weight-sub">+10,7 kg vs. pesada anterior</div>
+        </div>
+
+        <div class="status-card" data-status="warning" id="kpi-card-gdp">
+          <div class="kpi-label">GDP real vs. esperada</div>
+          <div class="kpi-value" id="kpi-avg-gdp">0,71 kg/d</div>
+          <div class="kpi-caption is-warning" id="kpi-avg-gdp-sub">Objetivo: 0,75 kg/d (-5%)</div>
+        </div>
+
+        <div class="status-card" data-status="ok" id="kpi-card-gain">
+          <div class="kpi-label">Kilos ganados en el período</div>
+          <div class="kpi-value" id="kpi-total-gain">+150 kg</div>
+          <div class="kpi-caption" id="kpi-total-gain-sub">Sobre 14 terneros pesados hoy (+486 kg en 45 días)</div>
+        </div>
+
+        <div class="status-card" data-status="info" id="kpi-card-cost">
+          <div class="kpi-label">Costo acumulado de ración (45 d)</div>
+          <div class="kpi-value" id="kpi-total-cost">$ 2.430.000</div>
+          <div class="kpi-caption" id="kpi-total-cost-sub">$ 1.800/cab·día · $ 2.535/kg ganado</div>
+        </div>
+      </div>
+
+      <!-- Automatic GDP Alerts -->
+      <div class="alerts-strip" id="dash-alerts-strip">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm);">
+          <div style="display: flex; align-items: center; gap: var(--space-sm);">
+            <i data-lucide="alert-octagon" style="color: var(--error);" aria-hidden="true"></i>
+            <strong id="dash-alerts-title">Alertas automáticas: 3 animales con GDP debajo del objetivo (&lt; 0,55 kg/día)</strong>
+          </div>
+          <span class="chip" data-status="alert">Evaluar sanidad / consumo / descarte</span>
+        </div>
+        <div class="alert-items-grid" id="dash-alerts-grid"></div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">Curva de peso: esperado vs. real</h3>
+              <span style="font-size: var(--label-size); color: var(--on-surface-variant);">Banda verde = rango objetivo (0,65–0,85 kg/día)</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <label class="field-label" for="chart-animal-select">Serie mostrada</label>
+              <select id="chart-animal-select" class="field-select" style="min-height: 40px;" onchange="renderDashboardCharts()"></select>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="weight-curve-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">GDP individual por ternero (últimos 15 días)</h3>
+              <span style="font-size: var(--label-size); color: var(--on-surface-variant);">Línea punteada = objetivo 0,75 kg/día · Rojo = alerta (&lt; 0,55 kg/d)</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="gdp-bar-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Lot Table -->
+      <div class="panel-card">
+        <div class="planilla-toolbar">
+          <div>
+            <h3 class="chart-title" style="margin: 0;">Detalle completo del rodeo (30 cabezas)</h3>
+            <span style="font-size: var(--label-size); color: var(--on-surface-variant);">Hacé clic en «Simular» para proyectar el punto óptimo de venta de cualquier animal.</span>
+          </div>
+          <div class="filter-pills">
+            <button type="button" class="filter-pill is-active" id="dash-filter-all" onclick="setDashFilter('all')">Todos</button>
+            <button type="button" class="filter-pill" id="dash-filter-alert" onclick="setDashFilter('alert')">Solo Alertas</button>
+            <button type="button" class="filter-pill" id="dash-filter-ok" onclick="setDashFilter('ok')">En Objetivo</button>
+            <button type="button" class="filter-pill" id="dash-filter-pending" onclick="setDashFilter('pending')">Pendientes</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Caravana</th>
+                <th>Raza</th>
+                <th>Ingreso (Día 0)</th>
+                <th>Anterior (17/11)</th>
+                <th>Actual (02/12)</th>
+                <th>GDP (15d)</th>
+                <th>Ración 45d</th>
+                <th>Estado</th>
+                <th>Simulador</th>
+              </tr>
+            </thead>
+            <tbody id="dash-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: SIMULADOR ECONOMICO DE MARGEN Y PUNTO OPTIMO DE VENTA        -->
+    <!-- =================================================================== -->
+    <section id="panel-simulador" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-simulador">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Simulador Económico: Vender Hoy vs. Seguir Engordando</h2>
+          <p class="section-lede">Cruce entre ganancia diaria real, costo diario de alimentación y cotizaciones de referencia de De Campo a Campo (Faena e Invernada).</p>
+        </div>
+        <span class="chip" data-status="info">Referencia: Pizarra De Campo a Campo · 02/12/2026</span>
+      </div>
+
+      <div class="sim-layout">
+        <!-- Left: Inputs & Market Quotes -->
+        <div class="sim-inputs-card">
+          <div class="input-group">
+            <label class="field-label" for="sim-subject-select">Animal o lote a simular</label>
+            <select id="sim-subject-select" class="field-select" onchange="loadSimulatorSubject(this.value)"></select>
+          </div>
+
+          <div class="input-group">
+            <span class="field-label">Cotización de plaza — De Campo a Campo ($/kg vivo)</span>
+            <div class="preset-pills-row" id="market-presets-row">
+              <button type="button" class="preset-btn" data-cat="ternero" onclick="applyMarketPreset('ternero', 4250, 4050)">Ternero Inv. · $4.250</button>
+              <button type="button" class="preset-btn" data-cat="novillito_liv" onclick="applyMarketPreset('novillito_liv', 4050, 4000)">Novillito 260–320 · $4.050</button>
+              <button type="button" class="preset-btn is-active" data-cat="novillito_eng" onclick="applyMarketPreset('novillito_eng', 4000, 3920)">Novillito 320–380 · $4.000</button>
+              <button type="button" class="preset-btn" data-cat="novillo_faena" onclick="applyMarketPreset('novillo_faena', 3880, 3880)">Novillo Faena &gt;380 · $3.880</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-num-weight">Peso actual promedio / animal (kg)</label>
+            <div class="slider-number-row">
+              <input type="range" id="sim-slider-weight" min="200" max="460" step="1" oninput="onSimSlider('weight', this.value)">
+              <input type="number" id="sim-num-weight" min="200" max="460" step="1" oninput="onSimNumber('weight', this.value)">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-num-gdp">GDP real proyectada (kg/día)</label>
+            <div class="slider-number-row">
+              <input type="range" id="sim-slider-gdp" min="0.20" max="1.20" step="0.01" oninput="onSimSlider('gdp', this.value)">
+              <input type="number" id="sim-num-gdp" min="0.20" max="1.20" step="0.01" oninput="onSimNumber('gdp', this.value)">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-num-price-now">Precio de venta hoy ($/kg vivo)</label>
+            <div class="slider-number-row">
+              <input type="range" id="sim-slider-price-now" min="2800" max="5500" step="50" oninput="onSimSlider('priceNow', this.value)">
+              <input type="number" id="sim-num-price-now" min="2800" max="5500" step="50" oninput="onSimNumber('priceNow', this.value)">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-num-price-fut">Precio estimado a +30 días ($/kg vivo — ajusta por categoría)</label>
+            <div class="slider-number-row">
+              <input type="range" id="sim-slider-price-fut" min="2800" max="5500" step="50" oninput="onSimSlider('priceFut', this.value)">
+              <input type="number" id="sim-num-price-fut" min="2800" max="5500" step="50" oninput="onSimNumber('priceFut', this.value)">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-num-cost">Costo diario de ración + sanidad ($/cab·día)</label>
+            <div class="slider-number-row">
+              <input type="range" id="sim-slider-cost" min="800" max="3500" step="50" oninput="onSimSlider('dailyCost', this.value)">
+              <input type="number" id="sim-num-cost" min="800" max="3500" step="50" oninput="onSimNumber('dailyCost', this.value)">
+            </div>
+            <div class="preset-pills-row">
+              <button type="button" class="preset-btn" onclick="setCostPreset(1450)">Pastura+Supl ($1.450)</button>
+              <button type="button" class="preset-btn" onclick="setCostPreset(1800)">Dieta Piloto ($1.800)</button>
+              <button type="button" class="preset-btn" onclick="setCostPreset(2250)">Maíz Alto ($2.250)</button>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="field-label" for="sim-channel-select">Canal comercial y gastos (comisión + flete + merma)</label>
+            <select id="sim-channel-select" class="field-select" onchange="onSimChannelChange(this.value)">
+              <option value="0">0% gastos comerciales — Venta directa De Campo a Campo (sin flete)</option>
+              <option value="3.5" selected>3,5% total — De Campo a Campo (0% com. + flete/merma est.)</option>
+              <option value="7.0">7,0% total — Remate feria / consignatario tradicional</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Right: Decision Output + 3 Scenarios + Margin Curve -->
+        <div class="sim-outputs-col">
+          <div class="status-card" id="sim-verdict-card" data-status="ok">
+            <div class="kpi-label" id="sim-verdict-kicker">Veredicto económico por animal y lote (30 cabezas)</div>
+            <div class="kpi-value" id="sim-verdict-title">Mantener +30 días conviene (+$ 28.400/cab)</div>
+            <div class="kpi-caption" id="sim-verdict-desc">
+              Con GDP de 0,73 kg/día y ración de $1.800/día, el punto de equilibrio es 0,46 kg/día.
+            </div>
+          </div>
+
+          <div class="scenarios-grid" id="sim-scenarios-grid"></div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title">Proyección de margen incremental por días en feedlot (0 a 45 días)</h3>
+                <span style="font-size: var(--label-size); color: var(--on-surface-variant);">Muestra el punto óptimo de venta antes de que el costo diario o el cambio de categoría reduzcan el margen.</span>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="sim-margin-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span><strong>GANADO$ MVP</strong> · Prototipo técnico-económico para 30 terneros (Centro de Santa Fe). Datos de pesaje iniciales simulados para demostración; no reemplazan declaraciones oficiales ante SENASA / SIGSA.</span>
+      <span>Fuentes integradas: Plan Piloto GANADO$, Balanzas Hook (AT-457 / H1) y precios de pizarra referenciales de De Campo a Campo.</span>
+    </div>
+  </footer>
+</div>
+
+<api-shim></api-shim>
+
+<script>
+  // =========================================================================
+  // 1. INITIAL DATA & CONSTANTS (Grounded in GANADO$ PDF & De Campo a Campo)
+  // =========================================================================
+  const TARGET_GDP = 0.75;       // kg/día meta del lote
+  const ALERT_GDP_LIMIT = 0.55;  // kg/día umbral de alerta (bajo desempeño)
+  const DAYS_PERIOD = 15;        // días entre pesada anterior (17/11) y hoy (02/12)
+  const DAYS_TOTAL = 45;         // días totales desde ingreso
+  const DAILY_RATION_BASE = 1800; // ARS/día ($54.000 en 30 días, según PDF GANADO$)
+
+  // 30 calves: 14 already weighed today (including #101..#103, #105..#115),
+  // leaving #104 as the very first pending tag in Modo Manga!
+  function createDefaultHerd() {
+    const breeds = [`Aberdeen Angus`, `Brangus`, `Braford`, `Hereford`];
+    const baseEntries = [
+      { id: 101, w0: 304, wPrev: 326, wNow: 338, breedIdx: 0 },
+      { id: 102, w0: 298, wPrev: 321, wNow: 334, breedIdx: 1 },
+      { id: 103, w0: 310, wPrev: 332, wNow: 339, breedIdx: 0 }, // 0.47 kg/d -> ALERTA
+      { id: 104, w0: 291, wPrev: 312, wNow: null, breedIdx: 0 }, // First pending!
+      { id: 105, w0: 306, wPrev: 329, wNow: 342, breedIdx: 2 },
+      { id: 106, w0: 295, wPrev: 318, wNow: 324, breedIdx: 3 }, // 0.40 kg/d -> ALERTA
+      { id: 107, w0: 314, wPrev: 338, wNow: 352, breedIdx: 0 },
+      { id: 108, w0: 302, wPrev: 325, wNow: 337, breedIdx: 1 },
+      { id: 109, w0: 308, wPrev: 331, wNow: 343, breedIdx: 0 },
+      { id: 110, w0: 296, wPrev: 319, wNow: 326, breedIdx: 2 }, // 0.47 kg/d -> ALERTA
+      { id: 111, w0: 312, wPrev: 336, wNow: 349, breedIdx: 0 },
+      { id: 112, w0: 300, wPrev: 324, wNow: 336, breedIdx: 1 },
+      { id: 113, w0: 305, wPrev: 328, wNow: 340, breedIdx: 3 },
+      { id: 114, w0: 299, wPrev: 322, wNow: 335, breedIdx: 0 },
+      { id: 115, w0: 307, wPrev: 330, wNow: 341, breedIdx: 2 },
+      { id: 116, w0: 301, wPrev: 323, wNow: null, breedIdx: 0 },
+      { id: 117, w0: 309, wPrev: 332, wNow: null, breedIdx: 1 },
+      { id: 118, w0: 294, wPrev: 317, wNow: null, breedIdx: 0 },
+      { id: 119, w0: 311, wPrev: 335, wNow: null, breedIdx: 2 },
+      { id: 120, w0: 303, wPrev: 326, wNow: null, breedIdx: 3 },
+      { id: 121, w0: 297, wPrev: 320, wNow: null, breedIdx: 0 },
+      { id: 122, w0: 313, wPrev: 337, wNow: null, breedIdx: 1 },
+      { id: 123, w0: 305, wPrev: 328, wNow: null, breedIdx: 0 },
+      { id: 124, w0: 292, wPrev: 315, wNow: null, breedIdx: 2 },
+      { id: 125, w0: 308, wPrev: 331, wNow: null, breedIdx: 0 },
+      { id: 126, w0: 300, wPrev: 322, wNow: null, breedIdx: 1 },
+      { id: 127, w0: 315, wPrev: 339, wNow: null, breedIdx: 3 },
+      { id: 128, w0: 298, wPrev: 321, wNow: null, breedIdx: 0 },
+      { id: 129, w0: 306, wPrev: 329, wNow: null, breedIdx: 2 },
+      { id: 130, w0: 304, wPrev: 327, wNow: null, breedIdx: 0 }
+    ];
+
+    return baseEntries.map((item) => ({
+      id: item.id,
+      caravana: `#${item.id}`,
+      rfid: `032 0000 10148${item.id}`,
+      breed: breeds[item.breedIdx],
+      w0: item.w0,
+      wPrev: item.wPrev,
+      wNow: item.wNow,
+      updatedAt: item.wNow !== null ? `02/12/2026 08:${String((item.id % 45) + 10).padStart(2, '0')}` : null
+    }));
+  }
+
+  let appState = {
+    herd: createDefaultHerd(),
+    activeTab: `manga`,
+    mangaSubmode: `teclado`,
+    currentAnimalId: 104,
+    keypadInput: ``,
+    planillaFilter: `all`,
+    dashFilter: `all`,
+    offlineMode: false,
+    pendingSyncIds: [],
+    sim: {
+      subject: `lot`,
+      marketCat: `novillito_eng`,
+      weight: 338,
+      gdp: 0.72,
+      priceNow: 4000,
+      priceFut: 3920,
+      dailyCost: 1800,
+      channelFeePct: 3.5
+    }
+  };
+
+  let weightChartInstance = null;
+  let gdpChartInstance = null;
+  let simChartInstance = null;
+
+  // =========================================================================
+  // 2. HELPERS & FORMATTING
+  // =========================================================================
+  function fmtNum(val, decimals = 0) {
+    if (val === null || val === undefined || Number.isNaN(val)) return `—`;
+    return Number(val).toLocaleString(`es-AR`, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+  }
+
+  function fmtARS(val) {
+    if (val === null || val === undefined || Number.isNaN(val)) return `—`;
+    const sign = val < 0 ? `-` : ``;
+    return `${sign}$ ${Math.round(Math.abs(val)).toLocaleString(`es-AR`)}`;
+  }
+
+  function getCssToken(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function getAnimalGdp(animal) {
+    if (animal.wNow === null || animal.wNow === undefined) return null;
+    return (animal.wNow - animal.wPrev) / DAYS_PERIOD;
+  }
+
+  function getAnimalExpected(animal) {
+    return Math.round(animal.wPrev + TARGET_GDP * DAYS_PERIOD);
+  }
+
+  function getAnimalStatus(animal) {
+    const gdp = getAnimalGdp(animal);
+    if (gdp === null) return `pending`;
+    if (gdp < ALERT_GDP_LIMIT) return `alert`;
+    if (gdp < TARGET_GDP - 0.05) return `warning`;
+    return `ok`;
+  }
+
+  function computeLotStats() {
+    const weighed = appState.herd.filter((a) => a.wNow !== null);
+    const pending = appState.herd.filter((a) => a.wNow === null);
+    const alerts = weighed.filter((a) => getAnimalGdp(a) < ALERT_GDP_LIMIT);
+
+    const avgNow = weighed.length
+      ? weighed.reduce((s, a) => s + a.wNow, 0) / weighed.length
+      : 0;
+    const avgPrevWeighed = weighed.length
+      ? weighed.reduce((s, a) => s + a.wPrev, 0) / weighed.length
+      : 0;
+    const avg0Weighed = weighed.length
+      ? weighed.reduce((s, a) => s + a.w0, 0) / weighed.length
+      : 0;
+
+    const totalGainPeriod = weighed.reduce((s, a) => s + (a.wNow - a.wPrev), 0);
+    const totalGain45d = weighed.reduce((s, a) => s + (a.wNow - a.w0), 0);
+    const avgGdp = weighed.length ? totalGainPeriod / (weighed.length * DAYS_PERIOD) : 0;
+
+    const totalRationCostAll = appState.herd.length * DAYS_TOTAL * DAILY_RATION_BASE;
+    const rationCostWeighed45d = weighed.length * DAYS_TOTAL * DAILY_RATION_BASE;
+    const costPerKgGained = totalGain45d > 0 ? rationCostWeighed45d / totalGain45d : 0;
+
+    return {
+      total: appState.herd.length,
+      weighedCount: weighed.length,
+      pendingCount: pending.length,
+      alerts,
+      avgNow,
+      avgPrevWeighed,
+      avg0Weighed,
+      totalGainPeriod,
+      totalGain45d,
+      avgGdp,
+      totalRationCostAll,
+      costPerKgGained
+    };
+  }
+
+  async function persistState() {
+    try {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        await window.notebookAppApi.setAppState(appState);
+      }
+    } catch (err) {
+      // Fail gracefully in standalone preview
+    }
+  }
+
+  // =========================================================================
+  // 3. TAB & SUBMODE NAVIGATION
+  // =========================================================================
+  function switchTab(tabName) {
+    appState.activeTab = tabName;
+
+    [`manga`, `dashboard`, `simulador`].forEach((t) => {
+      const btn = document.getElementById(`tab-btn-${t}`);
+      const panel = document.getElementById(`panel-${t}`);
+      const isMatch = t === tabName;
+      if (btn) {
+        btn.classList.toggle(`is-active`, isMatch);
+        btn.setAttribute(`aria-selected`, isMatch ? `true` : `false`);
+      }
+      if (panel) {
+        panel.classList.toggle(`is-active`, isMatch);
+      }
+    });
+
+    if (tabName === `dashboard`) {
+      renderDashboard();
+    } else if (tabName === `simulador`) {
+      renderSimulator();
+    } else {
+      renderManga();
+    }
+    persistState();
+  }
+
+  function switchMangaSubmode(submode) {
+    appState.mangaSubmode = submode;
+    const btnTec = document.getElementById(`subbtn-teclado`);
+    const btnPlan = document.getElementById(`subbtn-planilla`);
+    const divTec = document.getElementById(`manga-sub-teclado`);
+    const divPlan = document.getElementById(`manga-sub-planilla`);
+
+    if (btnTec) btnTec.classList.toggle(`is-active`, submode === `teclado`);
+    if (btnPlan) btnPlan.classList.toggle(`is-active`, submode === `planilla`);
+    if (divTec) divTec.style.display = submode === `teclado` ? `grid` : `none`;
+    if (divPlan) divPlan.style.display = submode === `planilla` ? `block` : `none`;
+
+    if (submode === `planilla`) {
+      renderPlanillaTable();
+    }
+    persistState();
+  }
+
+  // =========================================================================
+  // 4. MODO MANGA (KEYPAD + ANIMAL STAGE + PLANILLA RAPIDA)
+  // =========================================================================
+  function renderMangaProgress() {
+    const stats = computeLotStats();
+    const pct = Math.round((stats.weighedCount / stats.total) * 100);
+
+    const textEl = document.getElementById(`manga-progress-text`);
+    const pctEl = document.getElementById(`manga-progress-pct`);
+    const fillEl = document.getElementById(`manga-progress-fill`);
+    const trackEl = document.getElementById(`manga-progress-track`);
+    const badgeEl = document.getElementById(`badge-manga-progress`);
+    const alertBadge = document.getElementById(`badge-alerts-count`);
+
+    if (textEl) textEl.textContent = `Pesados ${stats.weighedCount} de ${stats.total} terneros`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (trackEl) trackEl.setAttribute(`aria-valuenow`, String(stats.weighedCount));
+    if (badgeEl) badgeEl.textContent = `${stats.weighedCount}/${stats.total}`;
+    if (alertBadge) {
+      const n = stats.alerts.length;
+      alertBadge.textContent = n === 1 ? `1 alerta` : `${n} alertas`;
+    }
+  }
+
+  function renderManga() {
+    renderMangaProgress();
+
+    const selectEl = document.getElementById(`manga-tag-select`);
+    if (selectEl) {
+      selectEl.innerHTML = appState.herd.map((a) => {
+        const mark = a.wNow !== null ? `✓ ${a.wNow} kg` : `Pendiente`;
+        const selected = a.id === appState.currentAnimalId ? `selected` : ``;
+        return `<option value="${a.id}" ${selected}>${a.caravana} (${mark})</option>`;
+      }).join(``);
+    }
+
+    const animal = appState.herd.find((a) => a.id === appState.currentAnimalId) || appState.herd[0];
+    if (!animal) return;
+
+    const expected = getAnimalExpected(animal);
+    const idEl = document.getElementById(`manga-caravana-id`);
+    const rfidEl = document.getElementById(`manga-rfid-code`);
+    const breedEl = document.getElementById(`manga-animal-breed-chip`);
+    const statusChip = document.getElementById(`manga-animal-status-chip`);
+    const prevEl = document.getElementById(`manga-prev-weight`);
+    const expEl = document.getElementById(`manga-exp-weight`);
+    const btnExp = document.getElementById(`btn-use-expected`);
+
+    if (idEl) idEl.textContent = `Caravana ${animal.caravana}`;
+    if (rfidEl) rfidEl.textContent = animal.rfid;
+    if (breedEl) breedEl.textContent = animal.breed;
+    if (prevEl) prevEl.textContent = `${animal.wPrev} kg`;
+    if (expEl) expEl.textContent = `${expected} kg`;
+    if (btnExp) btnExp.textContent = `Usar esperado (${expected} kg)`;
+
+    if (statusChip) {
+      if (animal.wNow !== null) {
+        statusChip.textContent = `Ya pesado hoy: ${animal.wNow} kg`;
+        statusChip.setAttribute(`data-status`, `ok`);
+      } else {
+        statusChip.textContent = `Pendiente de pesaje hoy`;
+        statusChip.setAttribute(`data-status`, `warning`);
+      }
+    }
+
+    // Update keypad display and live delta preview
+    updateKeypadReadoutAndDelta();
+
+    // Update save button label with next tag
+    const nextPending = findNextPendingAnimal(animal.id);
+    const saveLabel = document.getElementById(`btn-save-next-label`);
+    if (saveLabel) {
+      saveLabel.textContent = nextPending
+        ? `GUARDAR Y SIGUIENTE (${nextPending.caravana}) →`
+        : `GUARDAR PESADA (${animal.caravana})`;
+    }
+
+    if (appState.mangaSubmode === `planilla`) {
+      renderPlanillaTable();
+    }
+  }
+
+  function updateKeypadReadoutAndDelta() {
+    const animal = appState.herd.find((a) => a.id === appState.currentAnimalId);
+    if (!animal) return;
+
+    const disp = document.getElementById(`keypad-display`);
+    const deltaEl = document.getElementById(`manga-live-delta`);
+    const gdpEl = document.getElementById(`manga-live-gdp`);
+    const valBanner = document.getElementById(`manga-validation-banner`);
+    const valText = document.getElementById(`manga-validation-text`);
+
+    const raw = appState.keypadInput;
+    const numeric = raw !== `` ? Number(raw) : animal.wNow;
+
+    if (disp) {
+      if (raw !== ``) {
+        disp.textContent = raw;
+        disp.classList.remove(`is-placeholder`);
+      } else if (animal.wNow !== null) {
+        disp.textContent = String(animal.wNow);
+        disp.classList.remove(`is-placeholder`);
+      } else {
+        disp.textContent = `0`;
+        disp.classList.add(`is-placeholder`);
+      }
+    }
+
+    if (numeric !== null && !Number.isNaN(numeric) && numeric > 0) {
+      const diff = numeric - animal.wPrev;
+      const gdp = diff / DAYS_PERIOD;
+      const sign = diff >= 0 ? `+` : ``;
+      if (deltaEl) {
+        deltaEl.textContent = `${sign}${fmtNum(diff, 0)} kg`;
+        deltaEl.style.color = gdp < ALERT_GDP_LIMIT
+          ? `var(--error)`
+          : (gdp >= TARGET_GDP - 0.05 ? `var(--tertiary)` : `var(--warning-ink)`);
+      }
+      if (gdpEl) {
+        gdpEl.textContent = `GDP: ${fmtNum(gdp, 2)} kg/día`;
+      }
+
+      // Outlier guardrail check
+      const expected = getAnimalExpected(animal);
+      const dev = Math.abs(numeric - expected);
+      if (valBanner && valText) {
+        if (numeric < 120 || numeric > 650) {
+          valText.textContent = `Peso fuera de rango para ternero/novillito (${numeric} kg). Verificá el dígito antes de guardar.`;
+          valBanner.classList.add(`is-visible`);
+        } else if (dev > 22) {
+          valText.textContent = `Desvío alto respecto al peso esperado (${expected} kg). Verificá lectura de balanza o caravana.`;
+          valBanner.classList.add(`is-visible`);
+        } else {
+          valBanner.classList.remove(`is-visible`);
+        }
+      }
+    } else {
+      if (deltaEl) {
+        deltaEl.textContent = `—`;
+        deltaEl.style.color = `var(--on-surface)`;
+      }
+      if (gdpEl) gdpEl.textContent = `Ingresá peso`;
+      if (valBanner) valBanner.classList.remove(`is-visible`);
+    }
+  }
+
+  function pressDigit(d) {
+    if (appState.keypadInput.length >= 3) return;
+    if (appState.keypadInput === `0`) {
+      appState.keypadInput = d;
+    } else {
+      appState.keypadInput += d;
+    }
+    updateKeypadReadoutAndDelta();
+  }
+
+  function backspaceDigit() {
+    appState.keypadInput = appState.keypadInput.slice(0, -1);
+    updateKeypadReadoutAndDelta();
+  }
+
+  function clearWeightInput() {
+    appState.keypadInput = ``;
+    updateKeypadReadoutAndDelta();
+  }
+
+  function useExpectedWeight() {
+    const animal = appState.herd.find((a) => a.id === appState.currentAnimalId);
+    if (!animal) return;
+    appState.keypadInput = String(getAnimalExpected(animal));
+    updateKeypadReadoutAndDelta();
+  }
+
+  function nudgeWeight(delta) {
+    const animal = appState.herd.find((a) => a.id === appState.currentAnimalId);
+    if (!animal) return;
+    const current = appState.keypadInput !== ``
+      ? Number(appState.keypadInput)
+      : (animal.wNow !== null ? animal.wNow : getAnimalExpected(animal));
+    const nextVal = Math.max(50, Math.min(800, Math.round(current + delta)));
+    appState.keypadInput = String(nextVal);
+    updateKeypadReadoutAndDelta();
+  }
+
+  function findNextPendingAnimal(afterId) {
+    const idx = appState.herd.findIndex((a) => a.id === afterId);
+    for (let offset = 1; offset <= appState.herd.length; offset++) {
+      const candidate = appState.herd[(idx + offset) % appState.herd.length];
+      if (candidate.id !== afterId && candidate.wNow === null) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  function stepAnimal(dir) {
+    const idx = appState.herd.findIndex((a) => a.id === appState.currentAnimalId);
+    const nextIdx = (idx + dir + appState.herd.length) % appState.herd.length;
+    appState.currentAnimalId = appState.herd[nextIdx].id;
+    appState.keypadInput = ``;
+    renderManga();
+    persistState();
+  }
+
+  function selectAnimalById(idStr) {
+    const idNum = Number(idStr);
+    if (appState.herd.some((a) => a.id === idNum)) {
+      appState.currentAnimalId = idNum;
+      appState.keypadInput = ``;
+      renderManga();
+      persistState();
+    }
+  }
+
+  function skipToNextPending() {
+    const nextPending = findNextPendingAnimal(appState.currentAnimalId);
+    if (nextPending) {
+      appState.currentAnimalId = nextPending.id;
+      appState.keypadInput = ``;
+      renderManga();
+      persistState();
+    } else {
+      stepAnimal(1);
+    }
+  }
+
+  function simulateRfidNextPending() {
+    const nextPending = findNextPendingAnimal(appState.currentAnimalId) || appState.herd[0];
+    appState.currentAnimalId = nextPending.id;
+    appState.keypadInput = ``;
+    triggerFlashMessage(`Lectura RFID detectada: Caravana ${nextPending.caravana} (${nextPending.breed})`);
+    renderManga();
+    persistState();
+  }
+
+  function triggerFlashMessage(msg) {
+    const card = document.getElementById(`animal-stage-card`);
+    const banner = document.getElementById(`manga-flash-banner`);
+    const textEl = document.getElementById(`manga-flash-text`);
+    if (textEl) textEl.textContent = msg;
+    if (banner) banner.classList.add(`is-visible`);
+    if (card) {
+      card.classList.remove(`is-flashing`);
+      void card.offsetWidth;
+      card.classList.add(`is-flashing`);
+      setTimeout(() => {
+        card.classList.remove(`is-flashing`);
+      }, 450);
+    }
+  }
+
+  function saveAndNext() {
+    const animal = appState.herd.find((a) => a.id === appState.currentAnimalId);
+    if (!animal) return;
+
+    const val = appState.keypadInput !== ``
+      ? Number(appState.keypadInput)
+      : animal.wNow;
+
+    if (val === null || Number.isNaN(val) || val < 50 || val > 800) {
+      const valBanner = document.getElementById(`manga-validation-banner`);
+      const valText = document.getElementById(`manga-validation-text`);
+      if (valBanner && valText) {
+        valText.textContent = `Ingresá un peso válido entre 50 y 800 kg usando el teclado antes de guardar.`;
+        valBanner.classList.add(`is-visible`);
+      }
+      return;
+    }
+
+    animal.wNow = Math.round(val);
+    animal.updatedAt = `02/12/2026 ${new Date().toTimeString().slice(0, 5)}`;
+
+    if (appState.offlineMode && !appState.pendingSyncIds.includes(animal.id)) {
+      appState.pendingSyncIds.push(animal.id);
+      updateOfflineUi();
+    }
+
+    const gdp = getAnimalGdp(animal);
+    const nextPending = findNextPendingAnimal(animal.id);
+
+    const savedMsg = nextPending
+      ? `✓ ${animal.caravana} guardado: ${animal.wNow} kg (GDP ${fmtNum(gdp, 2)} kg/d) — Pasando a ${nextPending.caravana}`
+      : `✓ ${animal.caravana} guardado: ${animal.wNow} kg (GDP ${fmtNum(gdp, 2)} kg/d) — ¡Lote 30/30 completo!`;
+
+    if (nextPending) {
+      appState.currentAnimalId = nextPending.id;
+    }
+    appState.keypadInput = ``;
+
+    renderManga();
+    triggerFlashMessage(savedMsg);
+    persistState();
+  }
+
+  function simulateHookImport() {
+    let importedCount = 0;
+    appState.herd.forEach((a) => {
+      if (a.wNow === null && importedCount < 3) {
+        const exp = getAnimalExpected(a);
+        const offset = (a.id % 5) - 2;
+        a.wNow = exp + offset;
+        a.updatedAt = `02/12/2026 (Hook AT-457 CSV)`;
+        importedCount++;
+      }
+    });
+    const msgEl = document.getElementById(`hook-import-msg`);
+    if (msgEl) {
+      msgEl.textContent = importedCount > 0
+        ? `Importados ${importedCount} registros validados desde archivo Hook AT-457 (sin duplicados).`
+        : `Todos los animales del lote ya tienen pesada registrada en esta jornada.`;
+    }
+    const nextPending = findNextPendingAnimal(appState.currentAnimalId);
+    if (nextPending) appState.currentAnimalId = nextPending.id;
+    renderManga();
+    persistState();
+  }
+
+  // Planilla Digital Rápida
+  function setPlanillaFilter(filterKey) {
+    appState.planillaFilter = filterKey;
+    [`all`, `pending`, `weighed`, `alert`].forEach((k) => {
+      const btn = document.getElementById(`planilla-filter-${k}`);
+      if (btn) btn.classList.toggle(`is-active`, k === filterKey);
+    });
+    renderPlanillaTable();
+    persistState();
+  }
+
+  function renderPlanillaTable() {
+    const tbody = document.getElementById(`planilla-tbody`);
+    if (!tbody) return;
+
+    const stats = computeLotStats();
+    const fAll = document.getElementById(`planilla-filter-all`);
+    const fPen = document.getElementById(`planilla-filter-pending`);
+    const fWei = document.getElementById(`planilla-filter-weighed`);
+    const fAle = document.getElementById(`planilla-filter-alert`);
+    if (fAll) fAll.textContent = `Todos (${stats.total})`;
+    if (fPen) fPen.textContent = `Pendientes (${stats.pendingCount})`;
+    if (fWei) fWei.textContent = `Pesados (${stats.weighedCount})`;
+    if (fAle) fAle.textContent = `Alerta GDP (${stats.alerts.length})`;
+
+    const searchInput = document.getElementById(`planilla-search`);
+    const q = searchInput ? searchInput.value.trim().toLowerCase() : ``;
+
+    const rows = appState.herd.filter((a) => {
+      const st = getAnimalStatus(a);
+      if (appState.planillaFilter === `pending` && st !== `pending`) return false;
+      if (appState.planillaFilter === `weighed` && st === `pending`) return false;
+      if (appState.planillaFilter === `alert` && st !== `alert`) return false;
+      if (q && !a.caravana.toLowerCase().includes(q) && !a.breed.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: var(--space-lg); color: var(--on-surface-variant);">No hay animales que coincidan con el filtro actual.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((a) => {
+      const exp = getAnimalExpected(a);
+      const gdp = getAnimalGdp(a);
+      const st = getAnimalStatus(a);
+      const chipHtml = st === `pending`
+        ? `<span class="chip" data-status="neutral">Pendiente</span>`
+        : st === `alert`
+        ? `<span class="chip" data-status="alert">Bajo GDP</span>`
+        : st === `warning`
+        ? `<span class="chip" data-status="warning">Leve desvío</span>`
+        : `<span class="chip" data-status="ok">En objetivo</span>`;
+
+      return `
+        <tr class="${st === `alert` ? `is-row-alert` : ``}">
+          <td class="num-cell"><strong>${a.caravana}</strong></td>
+          <td>${a.breed}</td>
+          <td class="num-cell">${a.wPrev} kg</td>
+          <td class="num-cell">${exp} kg</td>
+          <td>
+            <input type="number" class="inline-weight-input" min="50" max="800"
+              value="${a.wNow !== null ? a.wNow : ``}"
+              placeholder="${exp}"
+              aria-label="Peso actual caravana ${a.caravana}"
+              onchange="updateWeightFromPlanilla(${a.id}, this.value)">
+          </td>
+          <td class="num-cell">${gdp !== null ? `${fmtNum(gdp, 2)} kg/d` : `—`}</td>
+          <td>${chipHtml}</td>
+          <td>
+            <button type="button" class="btn btn-subtle" style="min-height: 40px; padding: 4px 10px; font-size: 0.75rem;" onclick="jumpToAnimalInManga(${a.id})">
+              Abrir en Manga
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join(``);
+  }
+
+  function updateWeightFromPlanilla(animalId, rawVal) {
+    const animal = appState.herd.find((a) => a.id === animalId);
+    if (!animal) return;
+    if (rawVal === `` || rawVal === null) {
+      animal.wNow = null;
+      animal.updatedAt = null;
+    } else {
+      const num = Number(rawVal);
+      if (Number.isNaN(num) || num < 50 || num > 800) return;
+      animal.wNow = Math.round(num);
+      animal.updatedAt = `02/12/2026 (Planilla)`;
+      if (appState.offlineMode && !appState.pendingSyncIds.includes(animal.id)) {
+        appState.pendingSyncIds.push(animal.id);
+        updateOfflineUi();
+      }
+    }
+    renderMangaProgress();
+    renderPlanillaTable();
+    persistState();
+  }
+
+  function jumpToAnimalInManga(animalId) {
+    appState.currentAnimalId = animalId;
+    appState.keypadInput = ``;
+    switchMangaSubmode(`teclado`);
+    renderManga();
+  }
+
+  // =========================================================================
+  // 5. DASHBOARD EJECUTIVO DE METRICAS Y ANALISIS
+  // =========================================================================
+  function renderDashboard() {
+    const stats = computeLotStats();
+
+    const chipEl = document.getElementById(`dash-weighed-chip`);
+    if (chipEl) chipEl.textContent = `${stats.weighedCount} / ${stats.total} pesados en la jornada actual`;
+
+    const avgWEl = document.getElementById(`kpi-avg-weight`);
+    const avgWSub = document.getElementById(`kpi-avg-weight-sub`);
+    if (avgWEl) avgWEl.textContent = stats.weighedCount ? `${fmtNum(stats.avgNow, 1)} kg` : `—`;
+    if (avgWSub) {
+      const diff = stats.avgNow - stats.avgPrevWeighed;
+      avgWSub.textContent = stats.weighedCount
+        ? `+${fmtNum(diff, 1)} kg vs. pesada anterior (${fmtNum(stats.avgPrevWeighed, 1)} kg)`
+        : `Sin pesadas registradas aún`;
+    }
+
+    const gdpCard = document.getElementById(`kpi-card-gdp`);
+    const gdpEl = document.getElementById(`kpi-avg-gdp`);
+    const gdpSub = document.getElementById(`kpi-avg-gdp-sub`);
+    if (gdpEl) gdpEl.textContent = stats.weighedCount ? `${fmtNum(stats.avgGdp, 2)} kg/d` : `—`;
+    if (gdpCard && gdpSub) {
+      const pctDiff = Math.round(((stats.avgGdp - TARGET_GDP) / TARGET_GDP) * 100);
+      if (stats.avgGdp >= TARGET_GDP) {
+        gdpCard.setAttribute(`data-status`, `ok`);
+        gdpSub.className = `kpi-caption is-ok`;
+        gdpSub.textContent = `Objetivo: ${fmtNum(TARGET_GDP, 2)} kg/d (+${pctDiff}%)`;
+      } else if (stats.avgGdp >= ALERT_GDP_LIMIT) {
+        gdpCard.setAttribute(`data-status`, `warning`);
+        gdpSub.className = `kpi-caption is-warning`;
+        gdpSub.textContent = `Objetivo: ${fmtNum(TARGET_GDP, 2)} kg/d (${pctDiff}%)`;
+      } else {
+        gdpCard.setAttribute(`data-status`, `alert`);
+        gdpSub.className = `kpi-caption is-alert`;
+        gdpSub.textContent = `Por debajo del umbral (${fmtNum(ALERT_GDP_LIMIT, 2)} kg/d)`;
+      }
+    }
+
+    const gainEl = document.getElementById(`kpi-total-gain`);
+    const gainSub = document.getElementById(`kpi-total-gain-sub`);
+    if (gainEl) gainEl.textContent = `+${fmtNum(stats.totalGainPeriod, 0)} kg`;
+    if (gainSub) {
+      gainSub.textContent = `En ${stats.weighedCount} cabezas (15d) · +${fmtNum(stats.totalGain45d, 0)} kg en 45 días`;
+    }
+
+    const costEl = document.getElementById(`kpi-total-cost`);
+    const costSub = document.getElementById(`kpi-total-cost-sub`);
+    if (costEl) costEl.textContent = fmtARS(stats.totalRationCostAll);
+    if (costSub) {
+      costSub.textContent = `${fmtARS(DAILY_RATION_BASE)}/cab·día · ${fmtARS(stats.costPerKgGained)}/kg ganado`;
+    }
+
+    // Alerts panel
+    const strip = document.getElementById(`dash-alerts-strip`);
+    const alertTitle = document.getElementById(`dash-alerts-title`);
+    const alertGrid = document.getElementById(`dash-alerts-grid`);
+    if (strip && alertTitle && alertGrid) {
+      if (stats.alerts.length === 0) {
+        strip.classList.add(`is-clean`);
+        alertTitle.textContent = `Sin alertas activas: todos los terneros pesados superan ${fmtNum(ALERT_GDP_LIMIT, 2)} kg/día.`;
+        alertGrid.innerHTML = ``;
+      } else {
+        strip.classList.remove(`is-clean`);
+        alertTitle.textContent = `Alertas automáticas: ${stats.alerts.length} animales con GDP debajo de ${fmtNum(ALERT_GDP_LIMIT, 2)} kg/día`;
+        alertGrid.innerHTML = stats.alerts.map((a) => {
+          const gdp = getAnimalGdp(a);
+          return `
+            <div class="alert-item-card">
+              <div>
+                <strong>${a.caravana} (${a.breed})</strong>
+                <div style="font-size: var(--label-size); color: var(--error); font-weight: 700;">
+                  ${a.wNow} kg · GDP ${fmtNum(gdp, 2)} kg/d (meta ${fmtNum(TARGET_GDP, 2)})
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary" style="min-height: 40px; padding: 4px 10px; font-size: 0.75rem;" onclick="openAnimalInSimulator(${a.id})">
+                Evaluar venta
+              </button>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    // Populate chart animal selector
+    const chartSelect = document.getElementById(`chart-animal-select`);
+    if (chartSelect) {
+      const prevVal = chartSelect.value || `lot`;
+      const options = [`<option value="lot">Promedio del lote (30 terneros)</option>`].concat(
+        appState.herd.map((a) => `<option value="${a.id}">${a.caravana} · ${a.breed} (${a.wNow !== null ? `${a.wNow} kg` : `Pend.`})</option>`)
+      );
+      chartSelect.innerHTML = options.join(``);
+      chartSelect.value = prevVal;
+    }
+
+    renderDashboardCharts();
+    renderDashTable();
+  }
+
+  function renderDashboardCharts() {
+    if (typeof Chart === `undefined`) return;
+
+    const cPrimary = getCssToken(`--data-1`);
+    const cGreen = getCssToken(`--data-2`);
+    const cAmber = getCssToken(`--data-3`);
+    const cError = getCssToken(`--error`);
+    const cContext = getCssToken(`--data-context`);
+    const cInk = getCssToken(`--on-surface-variant`);
+    const cGrid = getCssToken(`--outline-variant`);
+
+    // 1. Weight Curve Chart (Esperado vs Real + Target Band)
+    const chartSelect = document.getElementById(`chart-animal-select`);
+    const selected = chartSelect ? chartSelect.value : `lot`;
+    const weighed = appState.herd.filter((a) => a.wNow !== null);
+
+    let d0, d15, d30, d45;
+    if (selected === `lot`) {
+      d0 = weighed.length ? weighed.reduce((s, a) => s + a.w0, 0) / weighed.length : 303;
+      d30 = weighed.length ? weighed.reduce((s, a) => s + a.wPrev, 0) / weighed.length : 326;
+      d45 = weighed.length ? weighed.reduce((s, a) => s + a.wNow, 0) / weighed.length : null;
+      d15 = (d0 + d30) / 2;
+    } else {
+      const a = appState.herd.find((x) => x.id === Number(selected)) || appState.herd[0];
+      d0 = a.w0;
+      d30 = a.wPrev;
+      d45 = a.wNow;
+      d15 = (d0 + d30) / 2;
+    }
+
+    const expBandLow = [d0, d0 + 0.65 * 15, d0 + 0.65 * 30, d0 + 0.65 * 45, d0 + 0.65 * 60];
+    const expMid = [d0, d0 + TARGET_GDP * 15, d0 + TARGET_GDP * 30, d0 + TARGET_GDP * 45, d0 + TARGET_GDP * 60];
+    const expBandHigh = [d0, d0 + 0.85 * 15, d0 + 0.85 * 30, d0 + 0.85 * 45, d0 + 0.85 * 60];
+    const realSeries = [d0, d15, d30, d45, null];
+
+    const ctxWeight = document.getElementById(`weight-curve-chart`);
+    if (ctxWeight) {
+      if (weightChartInstance) weightChartInstance.destroy();
+      weightChartInstance = new Chart(ctxWeight, {
+        type: `line`,
+        data: {
+          labels: [`Día 0 (Ingreso)`, `Día 15`, `Día 30 (17/11)`, `Día 45 (Hoy)`, `Día 60 (Proy.)`],
+          datasets: [
+            {
+              label: `Techo rango objetivo (0,85 kg/d)`,
+              data: expBandHigh,
+              borderColor: `transparent`,
+              backgroundColor: `rgba(46, 125, 79, 0.12)`,
+              fill: `+2`,
+              pointRadius: 0,
+              tension: 0.15
+            },
+            {
+              label: `Peso esperado (0,75 kg/d)`,
+              data: expMid,
+              borderColor: cContext,
+              borderDash: [6, 4],
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.15
+            },
+            {
+              label: `Piso rango objetivo (0,65 kg/d)`,
+              data: expBandLow,
+              borderColor: `transparent`,
+              pointRadius: 0,
+              fill: false,
+              tension: 0.15
+            },
+            {
+              label: `Peso real registrado (kg)`,
+              data: realSeries,
+              borderColor: cPrimary,
+              backgroundColor: cPrimary,
+              borderWidth: 3,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              fill: false,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: `bottom`,
+              labels: {
+                color: cInk,
+                filter: (item) => !item.text.includes(`Techo`) && !item.text.includes(`Piso`)
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: cInk } },
+            y: {
+              grid: { color: cGrid },
+              ticks: { color: cInk, callback: (v) => `${v} kg` }
+            }
+          }
+        }
+      });
+    }
+
+    // 2. Individual GDP Bar Chart
+    const weighedSorted = appState.herd
+      .filter((a) => a.wNow !== null)
+      .sort((a, b) => getAnimalGdp(a) - getAnimalGdp(b));
+
+    const ctxGdp = document.getElementById(`gdp-bar-chart`);
+    if (ctxGdp) {
+      if (gdpChartInstance) gdpChartInstance.destroy();
+      gdpChartInstance = new Chart(ctxGdp, {
+        type: `bar`,
+        data: {
+          labels: weighedSorted.map((a) => a.caravana),
+          datasets: [
+            {
+              label: `GDP real (kg/día)`,
+              data: weighedSorted.map((a) => Number(getAnimalGdp(a).toFixed(2))),
+              backgroundColor: weighedSorted.map((a) => {
+                const g = getAnimalGdp(a);
+                if (g < ALERT_GDP_LIMIT) return cError;
+                if (g < TARGET_GDP - 0.05) return cAmber;
+                return cGreen;
+              }),
+              borderRadius: 3
+            },
+            {
+              label: `Objetivo (0,75 kg/día)`,
+              data: weighedSorted.map(() => TARGET_GDP),
+              type: `line`,
+              borderColor: cPrimary,
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: `bottom`, labels: { color: cInk } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: cInk } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 1.05,
+              grid: { color: cGrid },
+              ticks: { color: cInk, callback: (v) => `${v} kg/d` }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  function setDashFilter(filterKey) {
+    appState.dashFilter = filterKey;
+    [`all`, `alert`, `ok`, `pending`].forEach((k) => {
+      const btn = document.getElementById(`dash-filter-${k}`);
+      if (btn) btn.classList.toggle(`is-active`, k === filterKey);
+    });
+    renderDashTable();
+    persistState();
+  }
+
+  function renderDashTable() {
+    const tbody = document.getElementById(`dash-tbody`);
+    if (!tbody) return;
+
+    const rows = appState.herd.filter((a) => {
+      const st = getAnimalStatus(a);
+      if (appState.dashFilter === `alert`) return st === `alert`;
+      if (appState.dashFilter === `ok`) return st === `ok` || st === `warning`;
+      if (appState.dashFilter === `pending`) return st === `pending`;
+      return true;
+    });
+
+    tbody.innerHTML = rows.map((a) => {
+      const gdp = getAnimalGdp(a);
+      const st = getAnimalStatus(a);
+      const chipHtml = st === `pending`
+        ? `<span class="chip" data-status="neutral">Pendiente</span>`
+        : st === `alert`
+        ? `<span class="chip" data-status="alert">Bajo GDP</span>`
+        : st === `warning`
+        ? `<span class="chip" data-status="warning">Leve desvío</span>`
+        : `<span class="chip" data-status="ok">En objetivo</span>`;
+
+      return `
+        <tr class="${st === `alert` ? `is-row-alert` : ``}">
+          <td class="num-cell"><strong>${a.caravana}</strong></td>
+          <td>${a.breed}</td>
+          <td class="num-cell">${a.w0} kg</td>
+          <td class="num-cell">${a.wPrev} kg</td>
+          <td class="num-cell">${a.wNow !== null ? `${a.wNow} kg` : `—`}</td>
+          <td class="num-cell">${gdp !== null ? `${fmtNum(gdp, 2)} kg/d` : `—`}</td>
+          <td class="num-cell">${fmtARS(DAYS_TOTAL * DAILY_RATION_BASE)}</td>
+          <td>${chipHtml}</td>
+          <td>
+            <button type="button" class="btn btn-subtle" style="min-height: 38px; padding: 4px 10px; font-size: 0.75rem;" onclick="openAnimalInSimulator(${a.id})">
+              Simular
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join(``);
+  }
+
+  function openAnimalInSimulator(animalId) {
+    loadSimulatorSubject(String(animalId));
+    switchTab(`simulador`);
+  }
+
+  // =========================================================================
+  // 6. SIMULADOR ECONOMICO DE MARGEN Y PUNTO OPTIMO DE VENTA
+  // =========================================================================
+  function renderSimulator() {
+    const selectEl = document.getElementById(`sim-subject-select`);
+    if (selectEl) {
+      const stats = computeLotStats();
+      const opts = [
+        `<option value="lot">Promedio del lote (30 cabezas · ${fmtNum(stats.avgNow || 338, 1)} kg · GDP ${fmtNum(stats.avgGdp || 0.72, 2)} kg/d)</option>`
+      ].concat(
+        appState.herd.map((a) => {
+          const g = getAnimalGdp(a);
+          const w = a.wNow !== null ? a.wNow : getAnimalExpected(a);
+          return `<option value="${a.id}">${a.caravana} (${a.breed}) · ${w} kg · ${g !== null ? `GDP ${fmtNum(g, 2)}` : `Est. ${fmtNum(TARGET_GDP, 2)}`} kg/d</option>`;
+        })
+      );
+      selectEl.innerHTML = opts.join(``);
+      selectEl.value = appState.sim.subject;
+    }
+
+    syncSimulatorControlsFromState();
+    computeAndRenderSimulatorOutputs();
+  }
+
+  function loadSimulatorSubject(subjectVal) {
+    appState.sim.subject = subjectVal;
+    if (subjectVal === `lot`) {
+      const stats = computeLotStats();
+      appState.sim.weight = Math.round(stats.avgNow || 342);
+      appState.sim.gdp = Number((stats.avgGdp || 0.73).toFixed(2));
+    } else {
+      const a = appState.herd.find((x) => x.id === Number(subjectVal));
+      if (a) {
+        const g = getAnimalGdp(a);
+        appState.sim.weight = a.wNow !== null ? a.wNow : getAnimalExpected(a);
+        appState.sim.gdp = Number((g !== null ? g : TARGET_GDP).toFixed(2));
+      }
+    }
+    syncSimulatorControlsFromState();
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function syncSimulatorControlsFromState() {
+    const s = appState.sim;
+    const pairs = [
+      [`weight`, s.weight],
+      [`gdp`, s.gdp],
+      [`price-now`, s.priceNow],
+      [`price-fut`, s.priceFut],
+      [`cost`, s.dailyCost]
+    ];
+    pairs.forEach(([key, val]) => {
+      const sl = document.getElementById(`sim-slider-${key}`);
+      const nb = document.getElementById(`sim-num-${key}`);
+      if (sl) sl.value = val;
+      if (nb) nb.value = val;
+    });
+    const ch = document.getElementById(`sim-channel-select`);
+    if (ch) ch.value = String(s.channelFeePct);
+
+    document.querySelectorAll(`#market-presets-row .preset-btn`).forEach((b) => {
+      b.classList.toggle(`is-active`, b.dataset.cat === s.marketCat);
+    });
+  }
+
+  // Dedicated handlers for sliders vs number inputs (prevents snap-back)
+  function onSimSlider(field, val) {
+    const num = Number(val);
+    if (Number.isNaN(num)) return;
+    if (field === `weight`) {
+      appState.sim.weight = num;
+      const nb = document.getElementById(`sim-num-weight`);
+      if (nb) nb.value = num;
+    } else if (field === `gdp`) {
+      appState.sim.gdp = num;
+      const nb = document.getElementById(`sim-num-gdp`);
+      if (nb) nb.value = num;
+    } else if (field === `priceNow`) {
+      appState.sim.priceNow = num;
+      const nb = document.getElementById(`sim-num-price-now`);
+      if (nb) nb.value = num;
+    } else if (field === `priceFut`) {
+      appState.sim.priceFut = num;
+      const nb = document.getElementById(`sim-num-price-fut`);
+      if (nb) nb.value = num;
+    } else if (field === `dailyCost`) {
+      appState.sim.dailyCost = num;
+      const nb = document.getElementById(`sim-num-cost`);
+      if (nb) nb.value = num;
+    }
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function onSimNumber(field, val) {
+    const num = Number(val);
+    if (Number.isNaN(num)) return;
+    if (field === `weight`) {
+      appState.sim.weight = Math.max(150, Math.min(600, num));
+      const sl = document.getElementById(`sim-slider-weight`);
+      if (sl) sl.value = appState.sim.weight;
+    } else if (field === `gdp`) {
+      appState.sim.gdp = Math.max(0.1, Math.min(1.5, num));
+      const sl = document.getElementById(`sim-slider-gdp`);
+      if (sl) sl.value = appState.sim.gdp;
+    } else if (field === `priceNow`) {
+      appState.sim.priceNow = Math.max(1000, Math.min(8000, num));
+      const sl = document.getElementById(`sim-slider-price-now`);
+      if (sl) sl.value = appState.sim.priceNow;
+    } else if (field === `priceFut`) {
+      appState.sim.priceFut = Math.max(1000, Math.min(8000, num));
+      const sl = document.getElementById(`sim-slider-price-fut`);
+      if (sl) sl.value = appState.sim.priceFut;
+    } else if (field === `dailyCost`) {
+      appState.sim.dailyCost = Math.max(400, Math.min(6000, num));
+      const sl = document.getElementById(`sim-slider-cost`);
+      if (sl) sl.value = appState.sim.dailyCost;
+    }
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function applyMarketPreset(cat, pNow, pFut) {
+    appState.sim.marketCat = cat;
+    appState.sim.priceNow = pNow;
+    appState.sim.priceFut = pFut;
+    syncSimulatorControlsFromState();
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function setCostPreset(costVal) {
+    appState.sim.dailyCost = costVal;
+    syncSimulatorControlsFromState();
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function onSimChannelChange(val) {
+    appState.sim.channelFeePct = Number(val);
+    computeAndRenderSimulatorOutputs();
+    persistState();
+  }
+
+  function calcScenario(days) {
+    const s = appState.sim;
+    const netFactor = 1 - (s.channelFeePct / 100);
+    const addedKg = s.gdp * days;
+    const projWeight = s.weight + addedKg;
+    // Linear interpolation between today's price and 30d projected price (handling category step-down)
+    const priceAtDay = s.priceNow + ((s.priceFut - s.priceNow) * (days / 30));
+    const netValueNow = s.weight * s.priceNow * netFactor;
+    const grossValueFut = projWeight * priceAtDay;
+    const netValueFut = grossValueFut * netFactor;
+    const addCost = s.dailyCost * days;
+    const incRevenue = netValueFut - netValueNow;
+    const incMargin = incRevenue - addCost;
+
+    return {
+      days,
+      addedKg,
+      projWeight,
+      priceAtDay,
+      netValueNow,
+      netValueFut,
+      addCost,
+      incRevenue,
+      incMargin
+    };
+  }
+
+  function computeAndRenderSimulatorOutputs() {
+    const s = appState.sim;
+    const sc0 = calcScenario(0);
+    const sc15 = calcScenario(15);
+    const sc30 = calcScenario(30);
+
+    const best = [sc0, sc15, sc30].reduce((a, b) => (b.incMargin > a.incMargin ? b : a), sc0);
+    const headMultiplier = s.subject === `lot` ? appState.herd.length : 1;
+
+    // Breakeven GDP at constant price (approx)
+    const netFactor = 1 - (s.channelFeePct / 100);
+    const breakEvenGdp = s.dailyCost / (s.priceFut * netFactor);
+
+    const vCard = document.getElementById(`sim-verdict-card`);
+    const vTitle = document.getElementById(`sim-verdict-title`);
+    const vDesc = document.getElementById(`sim-verdict-desc`);
+
+    if (vCard && vTitle && vDesc) {
+      if (best.days === 0) {
+        vCard.setAttribute(`data-status`, `alert`);
+        vTitle.textContent = `Recomendación: Vender Hoy (${fmtARS(sc0.netValueNow)} netos/cab)`;
+        vDesc.textContent = `Con GDP de ${fmtNum(s.gdp, 2)} kg/día y ración de ${fmtARS(s.dailyCost)}/día, seguir engordando destruye margen (equilibrio: ${fmtNum(breakEvenGdp, 2)} kg/d).`;
+      } else {
+        vCard.setAttribute(`data-status`, `ok`);
+        const lotTotalText = headMultiplier > 1 ? ` · +${fmtARS(best.incMargin * headMultiplier)} en el lote de 30` : ``;
+        vTitle.textContent = `Recomendación: Mantener +${best.days} días (+${fmtARS(best.incMargin)}/cab${lotTotalText})`;
+        vDesc.textContent = `Alcanzaría ${fmtNum(best.projWeight, 1)} kg. Tu GDP (${fmtNum(s.gdp, 2)} kg/d) supera el punto de equilibrio (${fmtNum(breakEvenGdp, 2)} kg/d).`;
+      }
+    }
+
+    const grid = document.getElementById(`sim-scenarios-grid`);
+    if (grid) {
+      grid.innerHTML = [sc0, sc15, sc30].map((sc) => {
+        const isWin = sc.days === best.days;
+        const title = sc.days === 0 ? `Vender Hoy` : `Mantener +${sc.days} días`;
+        const chip = isWin
+          ? `<span class="chip" data-status="ok">Óptimo</span>`
+          : (sc.incMargin < 0 ? `<span class="chip" data-status="alert">Margen neg.</span>` : `<span class="chip" data-status="neutral">Alternativa</span>`);
+
+        const deltaLabel = sc.days === 0
+          ? fmtARS(sc.netValueNow)
+          : `${sc.incMargin >= 0 ? `+` : ``}${fmtARS(sc.incMargin)}`;
+        const deltaClass = sc.days === 0 ? `` : (sc.incMargin >= 0 ? `is-pos` : `is-neg`);
+
+        return `
+          <div class="scenario-card ${isWin ? `is-winner` : ``}">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+              <strong style="font-family: var(--font-headline); font-size: var(--subhead-size);">${title}</strong>
+              ${chip}
+            </div>
+            <div>
+              <div class="kpi-label">${sc.days === 0 ? `Ingreso neto hoy` : `Margen incremental / cab`}</div>
+              <div class="scenario-big-delta ${deltaClass}">${deltaLabel}</div>
+            </div>
+            <div class="scenario-metric-row">
+              <span>Peso proyectado</span>
+              <strong>${fmtNum(sc.projWeight, 1)} kg</strong>
+            </div>
+            <div class="scenario-metric-row">
+              <span>Kilos agregados</span>
+              <strong>+${fmtNum(sc.addedKg, 1)} kg</strong>
+            </div>
+            <div class="scenario-metric-row">
+              <span>Precio aplicado</span>
+              <strong>${fmtARS(sc.priceAtDay)}/kg</strong>
+            </div>
+            <div class="scenario-metric-row">
+              <span>Ingreso neto venta</span>
+              <strong>${fmtARS(sc.netValueFut)}</strong>
+            </div>
+            <div class="scenario-metric-row">
+              <span>Costo ración período</span>
+              <strong>${fmtARS(sc.addCost)}</strong>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    renderSimChart();
+  }
+
+  function renderSimChart() {
+    if (typeof Chart === `undefined`) return;
+    const ctx = document.getElementById(`sim-margin-chart`);
+    if (!ctx) return;
+
+    const cGreen = getCssToken(`--data-2`);
+    const cPrimary = getCssToken(`--data-1`);
+    const cAmber = getCssToken(`--data-3`);
+    const cInk = getCssToken(`--on-surface-variant`);
+    const cGrid = getCssToken(`--outline-variant`);
+
+    const daysList = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45];
+    const points = daysList.map((d) => calcScenario(d));
+
+    if (simChartInstance) simChartInstance.destroy();
+    simChartInstance = new Chart(ctx, {
+      type: `line`,
+      data: {
+        labels: daysList.map((d) => `Día +${d}`),
+        datasets: [
+          {
+            label: `Margen incremental neto ($/cab)`,
+            data: points.map((p) => Math.round(p.incMargin)),
+            borderColor: cGreen,
+            backgroundColor: `rgba(46, 125, 79, 0.14)`,
+            borderWidth: 3,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.2
+          },
+          {
+            label: `Ingreso neto adicional ($/cab)`,
+            data: points.map((p) => Math.round(p.incRevenue)),
+            borderColor: cPrimary,
+            borderDash: [5, 4],
+            borderWidth: 2,
+            pointRadius: 2,
+            fill: false,
+            tension: 0.2
+          },
+          {
+            label: `Costo acumulado ración ($/cab)`,
+            data: points.map((p) => Math.round(p.addCost)),
+            borderColor: cAmber,
+            borderWidth: 2,
+            pointRadius: 2,
+            fill: false,
+            tension: 0.1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: `bottom`, labels: { color: cInk } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: cInk } },
+          y: {
+            grid: { color: cGrid },
+            ticks: {
+              color: cInk,
+              callback: (v) => `$ ${Number(v).toLocaleString(`es-AR`)}`
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // =========================================================================
+  // 7. HEADER ACTIONS (OFFLINE SYNC, EXPORT CSV, RESET)
+  // =========================================================================
+  function toggleOfflineMode() {
+    appState.offlineMode = !appState.offlineMode;
+    if (!appState.offlineMode && appState.pendingSyncIds.length > 0) {
+      const synced = appState.pendingSyncIds.length;
+      appState.pendingSyncIds = [];
+      triggerFlashMessage(`✓ Sincronización completada: ${synced} pesadas locales enviadas al servidor.`);
+    }
+    updateOfflineUi();
+    persistState();
+  }
+
+  function updateOfflineUi() {
+    const btn = document.getElementById(`btn-offline-toggle`);
+    const label = document.getElementById(`offline-label`);
+    if (!btn || !label) return;
+    if (appState.offlineMode) {
+      btn.style.borderColor = `var(--data-3)`;
+      btn.style.background = `var(--warning-bg)`;
+      label.textContent = appState.pendingSyncIds.length > 0
+        ? `Sin conexión · ${appState.pendingSyncIds.length} pend. sync`
+        : `Modo Sin Conexión (Manga)`;
+    } else {
+      btn.style.borderColor = `var(--outline-variant)`;
+      btn.style.background = `var(--surface-container-low)`;
+      label.textContent = `En línea · Sincronizado`;
+    }
+  }
+
+  function exportLotCsv() {
+    const header = `Caravana,RFID,Raza,Peso_Ingreso_kg,Peso_Anterior_kg,Peso_Actual_kg,GDP_15d_kg_dia,Ultima_Lectura\n`;
+    const body = appState.herd.map((a) => {
+      const g = getAnimalGdp(a);
+      return `${a.caravana},"${a.rfid}",${a.breed},${a.w0},${a.wPrev},${a.wNow !== null ? a.wNow : ``},${g !== null ? g.toFixed(2) : ``},"${a.updatedAt || `Pendiente`}"`;
+    }).join(`\n`);
+    const csv = header + body;
+
+    if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+      window.notebookAppApi.triggerFileDownload({
+        content: csv,
+        contentType: `text/csv`,
+        encoding: `UTF-8`,
+        filename: `ganados_lote_30_terneros.csv`
+      });
+    } else {
+      const blob = new Blob([csv], { type: `text/csv;charset=utf-8;` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(`a`);
+      a.href = url;
+      a.download = `ganados_lote_30_terneros.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function handleResetClick(btn) {
+    if (btn.dataset.armed !== `true`) {
+      btn.dataset.armed = `true`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Confirmar reinicio`;
+      setTimeout(() => {
+        if (btn.dataset.armed === `true`) {
+          btn.dataset.armed = `false`;
+          if (span) span.textContent = `Reiniciar piloto`;
+        }
+      }, 3500);
+      return;
+    }
+
+    btn.dataset.armed = `false`;
+    const span = btn.querySelector(`span`);
+    if (span) span.textContent = `Reiniciar piloto`;
+
+    appState.herd = createDefaultHerd();
+    appState.currentAnimalId = 104;
+    appState.keypadInput = ``;
+    appState.pendingSyncIds = [];
+    appState.offlineMode = false;
+    updateOfflineUi();
+    switchTab(appState.activeTab);
+    triggerFlashMessage(`✓ Piloto reiniciado a los 14 registros iniciales.`);
+    persistState();
+  }
+
+  // Physical keyboard support in Modo Manga
+  document.addEventListener(`keydown`, (e) => {
+    if (appState.activeTab !== `manga` || appState.mangaSubmode !== `teclado`) return;
+    if (e.target && (e.target.tagName === `INPUT` || e.target.tagName === `SELECT`)) return;
+    if (e.key >= `0` && e.key <= `9`) {
+      pressDigit(e.key);
+    } else if (e.key === `Backspace`) {
+      e.preventDefault();
+      backspaceDigit();
+    } else if (e.key === `Enter`) {
+      e.preventDefault();
+      saveAndNext();
+    } else if (e.key === `Escape`) {
+      clearWeightInput();
+    }
+  });
+
+  // =========================================================================
+  // 8. INITIALIZATION & STATE RESTORATION
+  // =========================================================================
+  async function initApp() {
+    try {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        const saved = await window.notebookAppApi.getAppState();
+        if (saved && Array.isArray(saved.herd) && saved.herd.length === 30) {
+          appState = Object.assign({}, appState, saved);
+        }
+      }
+    } catch (err) {
+      // Fallback to default state
+    }
+
+    updateOfflineUi();
+    switchMangaSubmode(appState.mangaSubmode || `teclado`);
+    setPlanillaFilter(appState.planillaFilter || `all`);
+    setDashFilter(appState.dashFilter || `all`);
+    switchTab(appState.activeTab || `manga`);
+
+    if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+      lucide.createIcons();
+    }
+
+    if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+      window.notebookAppApi.notifyAppReady();
+    }
+  }
+
+  document.addEventListener(`DOMContentLoaded`, initApp);
+</script>
+</body>
+</html>

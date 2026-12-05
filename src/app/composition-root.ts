@@ -1,0 +1,34 @@
+import { simulateSaleUseCase, type SaleSimulationResult, type SimulateSaleCommand } from '../economics/application/simulate-sale';
+import { getLotOverview } from '../herd/application/get-lot-overview';
+import { registerWeighing } from '../herd/application/register-weighing';
+import { updateLotSettings } from '../herd/application/update-lot-settings';
+import type { Lot } from '../herd/domain/lot';
+import { maxDeviationFromExpected } from '../herd/domain/weight-plausibility';
+import { createDexieHerdStore, GanadoDatabase } from '../herd/infrastructure/dexie/dexie-herd-store';
+import { createPilotSeed, PILOT_LOT_ID } from '../herd/infrastructure/seed';
+import type { HerdUseCases } from '../herd/ui/use-herd';
+
+export interface AppContainer {
+  readonly herd: HerdUseCases;
+  readonly economics: { simulateSale(command: SimulateSaleCommand): SaleSimulationResult };
+  readonly lotId: string;
+}
+
+/** The only place that knows concrete adapters. Swap the store here without touching the rest. */
+export async function createAppContainer(): Promise<AppContainer> {
+  const clock = () => new Date();
+  const store = await createDexieHerdStore(new GanadoDatabase(), createPilotSeed(clock()));
+  // Swap the weight plausibility strategy here (e.g. a fixed kg range) without touching the chute or the use case.
+  const plausibilityFor = (lot: Lot) => maxDeviationFromExpected(lot.maxWeightDeviation);
+  const deps = { ...store, clock, newId: () => crypto.randomUUID(), plausibilityFor };
+
+  return {
+    herd: {
+      getLotOverview: getLotOverview(deps),
+      registerWeighing: registerWeighing(deps),
+      updateLotSettings: updateLotSettings(deps),
+    },
+    economics: { simulateSale: simulateSaleUseCase },
+    lotId: PILOT_LOT_ID,
+  };
+}

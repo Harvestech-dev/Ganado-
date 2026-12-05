@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/* Design tokens taken from the reference prototype (docs/Gestión_Económica_Ganadera.html). */
+@theme {
+  --font-headline: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+
+  --color-surface: #ffffff;
+  --color-surface-low: #f1f7f8;
+  --color-surface-container: #e3f1f3;
+  --color-surface-high: #d5e9ec;
+  --color-ink: #1b2b33;
+  --color-ink-muted: #46585f;
+  --color-outline: #7b9198;
+  --color-outline-soft: #d5e3e5;
+
+  --color-primary: #0f7c8a;
+  --color-primary-hover: #10697a;
+  --color-primary-soft: #e3f1f3;
+  --color-primary-ink: #0a5560;
+  --color-positive: #2e7d4f;
+  --color-positive-hover: #2a6c48;
+  --color-positive-soft: #e5f0e9;
+  --color-positive-ink: #1d5e3a;
+  --color-warning-ink: #7a4800;
+  --color-error: #b3261e;
+  --color-error-soft: #f7e9e8;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+
+  --shadow-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+  --shadow-key: 0 2px 0 #d5e3e5;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-surface-low);
+    color: var(--color-ink);
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

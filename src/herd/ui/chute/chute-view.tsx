@@ -1,0 +1,120 @@
+import { useEffect, useState, type ButtonHTMLAttributes } from 'react';
+import type { PlausibilityVerdict } from '../../domain/weight-plausibility';
+import { InvalidWeightError } from '../../domain/weighing';
+import type { AnimalOverview } from '../../application/animal-overview';
+import { ImplausibleWeightError, type RegisteredWeighing, type RegisterWeighingCommand } from '../../application/register-weighing';
+import { formatWeight } from '../../../shared/ui/format';
+import { AnimalCard } from './animal-card';
+import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
+import { nudge, pressKey, suggest, toKg, type Key, type WeightInput } from './weight-input';
+import { WeightKeypad } from './weight-keypad';
+
+interface ChuteViewProps {
+  animals: AnimalOverview[];
+  onRegister(command: RegisterWeighingCommand): Promise<RegisteredWeighing>;
+}
+
+type Notice = { kind: 'success' | 'error'; text: string };
+
+/** Container: owns chute-session state (position in line, keypad input) and delegates saving. */
+export function ChuteView({ animals, onRegister }: ChuteViewProps) {
+  const [index, setIndex] = useState(0);
+  // What the operator typed, tied to the animal it was typed for. Any other animal starts from its suggestion.
+  const [entry, setEntry] = useState<{ animalId: string; input: WeightInput } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  // A flagged weight waiting for the operator. It only applies while the same animal and value are on screen.
+  const [flagged, setFlagged] = useState<{ animalId: string; text: string; verdict: PlausibilityVerdict } | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const animal = animals[index];
+  if (!animal) return <p className="text-center text-ink-muted">No hay animales en el lote.</p>;
+
+  const input = entry?.animalId === animal.id ? entry.input : suggest(animal.projectedWeightTodayKg);
+  const edit = (next: WeightInput) => setEntry({ animalId: animal.id, input: next });
+
+  const pending = flagged?.animalId === animal.id && flagged.text === input.text ? flagged : null;
+
+  const handleSubmit = async (confirmImplausible = false) => {
+    try {
+      const saved = await onRegister({ animalId: animal.id, weightKg: toKg(input), confirmImplausible });
+      setFlagged(null);
+      setNotice({ kind: 'success', text: `Caravana #${saved.tag} registrada: ${formatWeight(saved.weightKg)}` });
+      setEntry(null);
+      setIndex((prev) => Math.min(prev + 1, animals.length - 1));
+    } catch (error) {
+      if (error instanceof ImplausibleWeightError) {
+        setFlagged({ animalId: animal.id, text: input.text, verdict: error.verdict });
+        return;
+      }
+      const text = error instanceof InvalidWeightError ? 'Peso inválido: debe ser mayor a 0 kg' : 'No se pudo guardar la pesada';
+      setNotice({ kind: 'error', text });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {notice && (
+        <div
+          role="status"
+          className={`rounded-control border px-6 py-3 font-headline font-bold ${
+            notice.kind === 'success'
+              ? 'border-positive bg-positive-soft text-positive-ink'
+              : 'border-error bg-error-soft text-error'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Animal {index + 1} de {animals.length} en manga
+            </span>
+            <div className="flex gap-2">
+              <NavButton disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+                ← Anterior
+              </NavButton>
+              <NavButton disabled={index === animals.length - 1} onClick={() => setIndex((i) => i + 1)}>
+                Siguiente →
+              </NavButton>
+            </div>
+          </div>
+          <AnimalCard animal={animal} />
+        </section>
+
+        <WeightKeypad
+          input={input}
+          onKey={(key: Key) => edit(pressKey(input, key))}
+          onNudge={(deltaKg) => edit(nudge(input, deltaKg))}
+          onSubmit={() => handleSubmit()}
+          confirmation={
+            pending && (
+              <ImplausibleWeightPrompt
+                weightKg={toKg(input)}
+                verdict={pending.verdict}
+                onCorrect={() => edit(pressKey(input, 'C'))}
+                onConfirm={() => handleSubmit(true)}
+              />
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+function NavButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className="inline-flex min-h-11 items-center rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
+    />
+  );
+}

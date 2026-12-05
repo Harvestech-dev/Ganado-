@@ -1,0 +1,90 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { HerdStore, HerdSnapshot } from '../application/ports';
+import { createDexieHerdStore, GanadoDatabase } from './dexie/dexie-herd-store';
+import { createInMemoryHerdStore } from './in-memory-herd-store';
+
+const snapshot: HerdSnapshot = {
+  lots: [{ id: 'lot-1', name: 'Lote piloto', targetDailyGainKg: 1, dailyCostPerHead: 1800, maxWeightDeviation: 0.15 }],
+  animals: [
+    { id: 'TR-102', lotId: 'lot-1', tag: '102', sex: 'male' },
+    { id: 'TR-101', lotId: 'lot-1', tag: '101', sex: 'male' },
+    { id: 'TR-900', lotId: 'lot-2', tag: '900', sex: 'male' },
+  ],
+  weighings: [
+    { id: 'w1', animalId: 'TR-101', weightKg: 300, weighedAt: new Date(2026, 10, 2) },
+    { id: 'w2', animalId: 'TR-900', weightKg: 280, weighedAt: new Date(2026, 10, 2) },
+  ],
+};
+
+const databases: GanadoDatabase[] = [];
+let dbSeq = 0;
+
+const adapters: Array<[string, () => Promise<HerdStore>]> = [
+  ['in-memory', async () => createInMemoryHerdStore(snapshot)],
+  [
+    'dexie',
+    async () => {
+      const db = new GanadoDatabase(`ganado-test-${++dbSeq}`);
+      databases.push(db);
+      return createDexieHerdStore(db, snapshot);
+    },
+  ],
+];
+
+afterEach(async () => {
+  await Promise.all(databases.splice(0).map((db) => db.delete()));
+});
+
+describe.each(adapters)('HerdStore contract: %s', (_name, createStore) => {
+  it('finds a lot by id', async () => {
+    const store = await createStore();
+    expect(await store.lots.findById('lot-1')).toEqual(snapshot.lots[0]);
+    expect(await store.lots.findById('nope')).toBeNull();
+  });
+
+  it('saves a changed lot', async () => {
+    const store = await createStore();
+    const changed = { ...snapshot.lots[0]!, targetDailyGainKg: 1.3, dailyCostPerHead: 2500, maxWeightDeviation: 0.2 };
+
+    await store.lots.save(changed);
+
+    expect(await store.lots.findById('lot-1')).toEqual(changed);
+  });
+
+  it('lists the animals of a lot ordered by tag', async () => {
+    const store = await createStore();
+    expect((await store.animals.findByLot('lot-1')).map((a) => a.tag)).toEqual(['101', '102']);
+  });
+
+  it('finds an animal by id', async () => {
+    const store = await createStore();
+    expect(await store.animals.findById('TR-101')).toEqual(snapshot.animals[1]);
+    expect(await store.animals.findById('nope')).toBeNull();
+  });
+
+  it('adds weighings and finds them by animal, keeping dates as dates', async () => {
+    const store = await createStore();
+    const added = { id: 'w3', animalId: 'TR-101', weightKg: 315, weighedAt: new Date(2026, 10, 17, 8, 15) };
+
+    await store.weighings.add(added);
+
+    const found = await store.weighings.findByAnimalIds(['TR-101']);
+    expect(found).toHaveLength(2);
+    expect(found).toContainEqual(added);
+    expect(found.every((w) => w.weighedAt instanceof Date)).toBe(true);
+  });
+});
+
+describe('Dexie herd store', () => {
+  it('seeds only an empty database, so stored weighings survive a restart', async () => {
+    const db = new GanadoDatabase(`ganado-test-${++dbSeq}`);
+    databases.push(db);
+    const first = await createDexieHerdStore(db, snapshot);
+    await first.weighings.add({ id: 'w3', animalId: 'TR-101', weightKg: 315, weighedAt: new Date() });
+
+    const restarted = await createDexieHerdStore(db, snapshot);
+
+    expect(await restarted.weighings.findByAnimalIds(['TR-101'])).toHaveLength(2);
+  });
+});
