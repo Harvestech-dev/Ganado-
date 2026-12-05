@@ -1,89 +1,192 @@
 # GANADO$
 
-Weight control and economic tracking for feedlot cattle. Functional prototype (React + TypeScript + Vite).
+**Control de peso y gestión económica para el engorde de ganado.** GANADO$ ayuda a quien engorda hacienda a saber cuántos kilos gana cada animal, cuánto cuesta ese engorde y cuándo conviene vender.
 
-## Scripts
+> Estado: **prototipo funcional**. Se puede usar y probar, pero todavía no es un producto terminado (ver [Qué falta](#qué-falta-todavía)).
+
+- [Parte 1 — Qué es GANADO$ (lectura general)](#parte-1--qué-es-ganado)
+- [Parte 2 — Documentación técnica](#parte-2--documentación-técnica)
+
+---
+
+## Parte 1 — Qué es GANADO$
+
+### El problema
+
+En un feedlot (engorde a corral), los animales se pesan periódicamente en la manga. Muchas veces esos pesos se anotan en papel y nadie llega a analizarlos a tiempo. Así es difícil responder tres preguntas que definen si el negocio gana o pierde plata:
+
+1. ¿Cuántos kilos está ganando realmente cada animal por día?
+2. ¿Cuánto cuesta producir cada uno de esos kilos?
+3. ¿Conviene vender hoy o seguir engordando unos días más?
+
+### La solución
+
+GANADO$ reemplaza la planilla de papel por una aplicación que funciona en el celular o la tablet, directamente en la manga, y convierte esos pesos en información para decidir.
+
+| Pantalla | Para qué sirve |
+|----------|----------------|
+| **Modo manga** | Cargar el peso de cada animal en segundos. Muestra el peso esperado, permite ajustar de a medio kilo y avisa si un número parece un error de tipeo. Al guardar, pasa solo al siguiente animal. |
+| **Dashboard** | Ver el estado del lote: peso promedio, ganancia diaria, animales que necesitan atención y gráficos de evolución. |
+| **Simulador** | Comparar vender hoy contra esperar 15 o 30 días, según el engorde, el costo de alimentación y los precios. Indica qué opción deja más margen. |
+| **Configuración** | Definir los valores de cada lote: la meta de engorde diario, el costo diario de alimentación y cuánto puede desviarse un peso antes de pedir confirmación. |
+
+### Pensado para el campo
+
+- **Funciona sin señal.** Los datos se guardan en el propio dispositivo, así que se puede trabajar en la manga sin internet.
+- **Se usa con guantes y a pleno sol.** Tiene botones grandes, números legibles y colores con buen contraste. El estado de un animal nunca se indica solo con un color: siempre va acompañado de texto.
+- **Evita errores de carga.** Si un peso está muy lejos de lo esperado (por ejemplo, 3390 kg en lugar de 339 kg), pide confirmarlo antes de guardar.
+
+### Cómo se mide el engorde
+
+- **GDP (ganancia diaria de peso):** los kilos que ganó un animal entre sus dos últimas pesadas, divididos por los días que pasaron entre ellas.
+- **Estado de cada animal:** compara su GDP con la meta del lote.
+
+| Estado | Logra… |
+|--------|--------|
+| Excelente | el 100% de la meta o más |
+| En rango | entre el 85% y el 100% |
+| Alerta | entre el 70% y el 85% |
+| Crítico | menos del 70% |
+
+### Qué falta todavía
+
+- **Los precios del simulador son valores de ejemplo**, no cotizaciones reales de mercado. Antes de usarlo para decidir una venta hay que conectarlo a una fuente de precios.
+- **Cada dispositivo guarda sus propios datos.** Todavía no se sincronizan entre equipos ni hay una copia en la nube.
+- **No hay usuarios ni permisos:** cualquiera que abra la aplicación puede cambiar la configuración.
+- **La conexión con balanzas electrónicas** y otros dispositivos está prevista para una etapa posterior.
+
+### Glosario
+
+| Término | Significado |
+|---------|-------------|
+| Feedlot | Sistema de engorde a corral, con alimentación controlada. |
+| Manga | Pasillo donde se encierra a los animales para pesarlos o revisarlos de a uno. |
+| Caravana | Identificación numerada que lleva el animal en la oreja. |
+| RFID | Caravana electrónica que se lee con un lector, sin mirar el número. |
+| Lote | Grupo de animales que se engordan juntos. |
+| GDP | Ganancia diaria de peso, en kg por día. |
+
+---
+
+## Parte 2 — Documentación técnica
+
+### Inicio rápido
+
+Requisitos: Node.js 20.19 o superior (o 22.12+), como pide Vite.
 
 ```bash
 npm install
-npm run dev     # start the app
-npm test        # run unit tests (Vitest)
-npm run build   # typecheck + production build
+npm run dev     # levanta la aplicación en http://localhost:5173
+npm test        # tests unitarios (Vitest)
+npm run build   # chequeo de tipos + build de producción
 ```
 
-## Architecture
+La primera vez, la aplicación carga un lote piloto de 30 animales de ejemplo.
 
-Screaming + hexagonal: top-level folders are business modules; each module is split in layers.
+### Stack
+
+| Capa | Tecnología |
+|------|------------|
+| UI | React 19, TypeScript, Tailwind CSS 4, Recharts |
+| Build | Vite |
+| Persistencia local (offline) | Dexie sobre IndexedDB |
+| Tests | Vitest, fake-indexeddb |
+| Backend (previsto, no iniciado) | Node.js + TypeScript (NestJS o Fastify), PostgreSQL 16+, Prisma o Drizzle, Redis — ver `docs/ganado-mvp-especificacion-tecnica.md` |
+
+### Arquitectura
+
+Arquitectura hexagonal con carpetas que nombran el negocio (*screaming architecture*): cada módulo de primer nivel es un área del negocio, dividida en capas.
 
 ```
 src/
-  app/                      # shell + composition root (the only place wiring concrete adapters)
-  herd/
-    domain/                 # pure business rules: Lot, Animal, Weighing, performance, lot summary
-    application/            # use cases, read models and ports (HerdStore repositories, Clock, IdGenerator)
-    infrastructure/         # adapters: Dexie (IndexedDB), in-memory (tests), pilot seed data
-    ui/                     # React: containers (state) + presentational components
-  economics/
-    domain/                 # sale simulation: scenarios, break-even daily gain, margin curve
-    application/            # simulateSale use case (lot totals, 45-day margin curve)
-    ui/                     # simulator screen; example market presets
-  shared/ui/                # UI kit shared by modules: Panel, formatting, chart colors
+  app/              # shell y composition root: único lugar que conoce los adaptadores concretos
+  herd/             # rodeo: lotes, animales, pesadas, rendimiento
+    domain/         # reglas de negocio puras, sin dependencias
+    application/    # casos de uso, modelos de lectura y puertos (repositorios, reloj, ids)
+    infrastructure/ # adaptadores: Dexie (IndexedDB), en memoria (tests), datos piloto
+    ui/             # React: contenedores (estado) y componentes de presentación
+  economics/        # simulación de venta
+    domain/ · application/ · ui/
+  shared/ui/        # componentes y formatos compartidos entre módulos
 ```
 
-Dependency rule: `ui` and `infrastructure` → `application` → `domain`. The domain imports nothing.
-Modules never import each other: `src/app` translates herd data into simulator inputs
-(`src/app/simulation-subjects.ts`).
-Swapping persistence (e.g. an HTTP API) means adding an adapter that implements the `HerdStore` ports,
-passing `src/herd/infrastructure/herd-store.contract.test.ts`, and changing `src/app/composition-root.ts` only.
+**Reglas de dependencia**
 
-## Domain rules
+- `ui` e `infrastructure` → `application` → `domain`. El dominio no importa nada.
+- Los módulos no se importan entre sí. `src/app/simulation-subjects.ts` traduce los datos del rodeo al formato del simulador.
+- Para cambiar la persistencia (por ejemplo, por una API HTTP) hay que:
+  1. escribir un adaptador que implemente los puertos de `HerdStore`;
+  2. pasar el test de contrato `src/herd/infrastructure/herd-store.contract.test.ts`;
+  3. cambiar solo `src/app/composition-root.ts`.
 
-- Each animal has an append-only history of dated weighings. A second weighing on the same calendar day
-  corrects the first one.
-- Daily gain (GDP) is measured over the last period (previous → last weighing), in calendar days.
-- Status compares that gain against the lot target (default 1 kg/day): ≥100% excellent, ≥85% ok,
-  ≥70% warning, below that critical. With only the entry weighing there is not enough data yet.
+### Reglas de dominio
 
-## Chute weighing
+- **Pesadas de solo agregar:** cada animal tiene un historial de pesadas fechadas que nunca se editan. Una segunda pesada del mismo día calendario corrige a la primera. Esto permitirá sincronizar dispositivos sin conflictos.
+- **GDP del período:** se calcula entre la penúltima y la última pesada, en días calendario.
+- **Estado:** se compara la GDP con la meta del lote (ver la tabla de la Parte 1). Si un animal solo tiene la pesada de ingreso, todavía no hay datos suficientes.
+- **Curvas de peso:** se dibujan solo con pesadas reales, sin puntos interpolados.
 
-The weight box starts with the animal's expected weight for today (rounded to 0.5 kg), shown in grey as
-a suggestion. The first key typed replaces it; the −0,5 / +0,5 buttons adjust it and count as confirming
-it. Weights take one decimal with a comma ("341,5"). Editing rules live in
-`src/herd/ui/chute/weight-input.ts` and are unit tested.
+### Modo manga
 
-A weight far from the expected one is probably a typo (3390 instead of 339). The `registerWeighing` use case
-refuses it with `ImplausibleWeightError` unless the command says `confirmImplausible`; the chute then asks the
-operator to check the scale ("Corregir" / "Guardar igual"). The rule is a swappable policy
-(`src/herd/domain/weight-plausibility.ts`): today `maxDeviationFromExpected(lot.maxWeightDeviation)`, the lot's
-allowed deviation (15% by default) from the expected weight for today, projected from the weighings before today. Another strategy (e.g. a fixed kg range) is a new function
-wired in `src/app/composition-root.ts`. An animal's first weighing has no reference and is not checked.
+- **Peso precargado:** el visor arranca con el peso esperado para hoy, redondeado a 0,5 kg y en gris.
+  - La primera tecla lo reemplaza.
+  - Los botones −0,5 y +0,5 lo ajustan y cuentan como confirmación.
+  - Se acepta un decimal con coma ("341,5").
+  - Las reglas de edición están en `src/herd/ui/chute/weight-input.ts`, con tests.
+- **Pesos poco probables:** el caso de uso `registerWeighing` rechaza un peso que se aleja demasiado del esperado (`ImplausibleWeightError`), salvo que el comando incluya `confirmImplausible`.
+  - Es una política intercambiable (`src/herd/domain/weight-plausibility.ts`). Hoy se usa `maxDeviationFromExpected(lot.maxWeightDeviation)`: 15% por defecto, configurable por lote.
+  - Otra estrategia, como un rango fijo de kilos, es otra función conectada en `src/app/composition-root.ts`.
+  - La primera pesada de un animal no se valida, porque no hay referencia.
+- **Pantallas angostas:** el número del visor se dimensiona con *container queries*, así entra entre los botones ±0,5 en cualquier ancho.
 
-## Sale simulator
+### Simulador de venta
 
-Compares selling today against keeping the animal 15 or 30 more days. The price moves linearly from
-today's price to the 30-day estimate (the chart extends that trend to 45 days). Values are net of sale
-expenses. The break-even daily gain for waiting `d` days covers the feed **and** the value the current
-kilos lose when the price drops:
+- **Qué compara:** vender hoy contra mantener 15 o 30 días.
+- **Precio:** se mueve de forma lineal entre el precio de hoy y el estimado a 30 días. La gráfica extiende esa tendencia hasta 45 días.
+- **Montos:** son netos de gastos de venta.
+- **GDP de equilibrio:** la ganancia diaria mínima para que esperar `d` días empate con vender hoy. Cubre la alimentación **y** la pérdida de valor de los kilos actuales si baja el precio:
 
 ```
-g = (cost·d / (1 − expenses) + weight · (priceToday − priceAtDay)) / (d · priceAtDay)
+g = (costo·d / (1 − gastos) + peso · (precioHoy − precioEnDía)) / (d · precioEnDía)
 ```
 
-Market presets in `src/economics/ui/presets.ts` are example values, not live quotes.
+- **Precios de ejemplo:** están en `src/economics/ui/presets.ts` y no son cotizaciones reales.
 
-## Lot settings
+### Configuración del lote
 
-The "Configuración" tab lets the administrator change, per lot: the target daily gain (default 1 kg/day, up to
-3), the daily ration and health cost per head (default $1800, starting point of the simulator, whose diet
-presets stay as what-if alternatives) and the max weighing deviation (default 15%, between 1% and 50%). The
-ranges live in `changeLotSettings` (`src/herd/domain/lot.ts`); there are no users or roles yet.
+| Valor | Por defecto | Rango válido |
+|-------|-------------|--------------|
+| Meta de GDP | 1 kg/día | mayor a 0, hasta 3 |
+| Costo diario de ración y sanidad | $1800 por cabeza | 0 o más |
+| Desvío máximo de pesaje | 15% | entre 1% y 50% |
 
-## Offline storage
+Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simulador arranca con el costo del lote, y los botones por dieta quedan como alternativas para comparar.
 
-Data lives in the browser's IndexedDB (database `ganado`). The pilot lot is seeded only when the database
-is empty, so weighings survive reloads. To start over, delete the `ganado` database from the browser
-dev tools (Application → IndexedDB). Schema changes need a new `version()` with a migration in
-`src/herd/infrastructure/dexie/dexie-herd-store.ts`. Version 2 fills the new lot settings with their defaults
-on databases created by version 1, keeping every stored value (`dexie-migrations.test.ts`).
+### Almacenamiento offline
 
-The original single-file prototype is kept in `docs/reference/` for reference.
+- **Dónde:** IndexedDB del navegador, en la base `ganado`. El lote piloto se carga solo si la base está vacía.
+- **Para empezar de cero:** borrar la base desde las herramientas de desarrollo del navegador (Application → IndexedDB).
+- **Cambios de esquema:** requieren una nueva `version()` con su migración en `src/herd/infrastructure/dexie/dexie-herd-store.ts`.
+  - La versión 2 completa la configuración de los lotes creados con la versión 1, sin tocar los valores guardados (`dexie-migrations.test.ts`).
+
+### Convenciones
+
+- **Tests primero:** se escribe el test, se lo ve fallar y recién después se implementa.
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…), en ramas por feature.
+- **Principios:** SOLID, KISS y DRY.
+- **Accesibilidad para uso al aire libre:**
+  - contraste legible a pleno sol;
+  - botones de 48 px o más;
+  - etiquetas visibles y errores junto a cada campo;
+  - nunca transmitir información solo con color.
+- **Idiomas:** el código, los comentarios y los tests van en inglés. La interfaz y este README, en español.
+- **Features grandes:** se documentan en `odd/tasks/<feature>.md`, con especificaciones, tareas y bitácora.
+
+### Documentación de referencia
+
+| Archivo | Contenido |
+|---------|-----------|
+| `docs/ganado-mvp-especificacion-tecnica.md` | Especificación técnica y funcional del MVP |
+| `docs/GANADO$ control de peso.pdf` | Documento funcional original |
+| `docs/Gestión_Económica_Ganadera.html` | Prototipo de referencia (NotebookLM) |
+| `docs/reference/ganado-dashboard-react.jsx` | Primer prototipo en un solo archivo |
