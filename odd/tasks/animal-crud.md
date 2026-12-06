@@ -1,6 +1,6 @@
 # Animal CRUD (cabezas de ganado)
 
-Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (from `main` at 5b7bbb6, pushed to GitHub). Delivery: ask-on-risk, work-unit commits; push and PR are the user's call. Test runner: Vitest (`npm test`).
+Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (rebased on `main` at b6f5fa6; local, not pushed). Delivery: ask-on-risk, work-unit commits; push and PR are the user's call. Test runner: Vitest (`npm test`).
 
 ## Specs
 
@@ -34,3 +34,4 @@ Route evidence: one understood feature with sequential dependencies (T2 needs T1
 - **L4 (2026-12-05, user):** "subimos toda la carpeta a github? Este es el repo creado: https://github.com/Harvestech-dev/Ganado-.git" → "sí, subilo así". Pushed `main` (5b7bbb6, `entregables/` ignored). Feature continues on `feat/animal-crud`; T1 code is part of the initial commit.
 - **L5 (2026-12-06):** README rewritten in Spanish and pushed to `main` (b6f5fa6); feature branch rebased on it. Engram mirror pending: Engram now sees two projects (`ganado$`, `ganado-`) and needs the user to choose.
 - L6 (2026-12-06): Independent verifier: S1–S5, S7, S8 pass; S6 fail (B1: canDelete counted weighing days, so a same-day chute weighing was deleted with the animal). Fix: count records (RED use-case test → GREEN, suite 150). Advisories kept for later: exited animals have no record screen; exit weight can predate the last weighing; non-transactional two-step writes; silent delete failure in the UI; editing an old animal forces choosing sex.
+- L7 (2026-12-06, user): "el nombre real es ganado$, github le puso ganado- porque no podía escribir $" — Engram project is `ganado$`; mirror saved there.
