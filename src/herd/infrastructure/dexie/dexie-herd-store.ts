@@ -30,6 +30,17 @@ export class GanadoDatabase extends Dexie {
             lot.maxWeightDeviation ??= DEFAULT_LOT_SETTINGS.maxWeightDeviation;
           }),
       );
+    // v3: animals record their sex. Animals stored before are marked unknown (null), never guessed.
+    this.version(3)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('animals')
+          .toCollection()
+          .modify((animal: { sex?: string | null }) => {
+            if (animal.sex === undefined) animal.sex = null;
+          }),
+      );
   }
 }
 

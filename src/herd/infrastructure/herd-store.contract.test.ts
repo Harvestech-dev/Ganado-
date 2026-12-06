@@ -74,6 +74,37 @@ describe.each(adapters)('HerdStore contract: %s', (_name, createStore) => {
     expect(found).toContainEqual(added);
     expect(found.every((w) => w.weighedAt instanceof Date)).toBe(true);
   });
+
+  it('lists every animal of the establishment, whatever its lot', async () => {
+    const store = await createStore();
+    expect((await store.animals.findAll()).map((a) => a.id).sort()).toEqual(['TR-101', 'TR-102', 'TR-900']);
+  });
+
+  it('adds, saves and removes animals, keeping an exit date as a date', async () => {
+    const store = await createStore();
+    const added = { id: 'TR-140', lotId: 'lot-1', tag: '140', sex: 'female' as const, origin: 'Estancia La Paz' };
+
+    await store.animals.add(added);
+    expect(await store.animals.findById('TR-140')).toEqual(added);
+
+    const exited = { ...added, exit: { reason: 'sale' as const, date: new Date(2026, 11, 2) } };
+    await store.animals.save(exited);
+    const found = await store.animals.findById('TR-140');
+    expect(found).toEqual(exited);
+    expect(found?.exit?.date).toBeInstanceOf(Date);
+
+    await store.animals.remove('TR-140');
+    expect(await store.animals.findById('TR-140')).toBeNull();
+  });
+
+  it("removes only the given animal's weighings", async () => {
+    const store = await createStore();
+
+    await store.weighings.removeByAnimal('TR-101');
+
+    expect(await store.weighings.findByAnimalIds(['TR-101'])).toEqual([]);
+    expect(await store.weighings.findByAnimalIds(['TR-900'])).toHaveLength(1);
+  });
 });
 
 describe('Dexie herd store', () => {

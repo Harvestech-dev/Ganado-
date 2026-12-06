@@ -39,4 +39,14 @@ describe('GanadoDatabase migrations', () => {
     expect(await db.animals.count()).toBe(1);
     db.close();
   });
+
+  it('v3 marks the sex of animals stored before it was recorded as unknown, keeping everything else', async () => {
+    await createVersion1Database();
+
+    const db = new GanadoDatabase(NAME);
+
+    expect(await db.animals.get('TR-101')).toEqual({ id: 'TR-101', lotId: 'lot-1', tag: '101', sex: null });
+    expect(await db.weighings.count()).toBe(1);
+    db.close();
+  });
 });
