@@ -8,6 +8,7 @@ import type { UpdateAnimalCommand } from '../application/update-animal';
 import type { UpdateLotSettingsCommand } from '../application/update-lot-settings';
 import type { Animal } from '../domain/animal';
 import type { Lot } from '../domain/lot';
+import { withRefresh } from './with-refresh';
 
 export interface HerdUseCases {
   getLotOverview(query: { lotId: string }): Promise<LotOverview>;
@@ -23,33 +24,29 @@ export type HerdActions = Omit<HerdUseCases, 'getLotOverview'>;
 
 export function useHerd(useCases: HerdUseCases, lotId: string) {
   const [overview, setOverview] = useState<LotOverview | null>(null);
+  /** A change was saved but the lot could not be reloaded: the screens show older data until the next reload. */
+  const [outOfDate, setOutOfDate] = useState(false);
 
   const refresh = useCallback(async () => {
     setOverview(await useCases.getLotOverview({ lotId }));
+    setOutOfDate(false);
   }, [useCases, lotId]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  // Every change runs its use case and then reloads the lot, so all screens show the new state.
   const actions = useMemo((): HerdActions => {
-    const withRefresh =
-      <C, R>(action: (command: C) => Promise<R>) =>
-      async (command: C) => {
-        const result = await action(command);
-        await refresh();
-        return result;
-      };
+    const refreshing = withRefresh(refresh, () => setOutOfDate(true));
     return {
-      registerWeighing: withRefresh(useCases.registerWeighing),
-      updateLotSettings: withRefresh(useCases.updateLotSettings),
-      registerAnimal: withRefresh(useCases.registerAnimal),
-      updateAnimal: withRefresh(useCases.updateAnimal),
-      registerAnimalExit: withRefresh(useCases.registerAnimalExit),
-      deleteAnimal: withRefresh(useCases.deleteAnimal),
+      registerWeighing: refreshing(useCases.registerWeighing),
+      updateLotSettings: refreshing(useCases.updateLotSettings),
+      registerAnimal: refreshing(useCases.registerAnimal),
+      updateAnimal: refreshing(useCases.updateAnimal),
+      registerAnimalExit: refreshing(useCases.registerAnimalExit),
+      deleteAnimal: refreshing(useCases.deleteAnimal),
     };
   }, [useCases, refresh]);
 
-  return { overview, ...actions };
+  return { overview, outOfDate, ...actions };
 }
