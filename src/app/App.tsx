@@ -12,7 +12,7 @@ type Tab = 'chute' | 'herd' | 'dashboard' | 'simulator' | 'settings';
 
 export function App({ container }: { container: AppContainer }) {
   const [tab, setTab] = useState<Tab>('chute');
-  const { overview, outOfDate, ...actions } = useHerd(container.herd, container.lotId);
+  const { overview, loadFailed, reload, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
 
   const tabs: Array<{ id: Tab; label: string; badge?: string }> = [
@@ -75,9 +75,15 @@ export function App({ container }: { container: AppContainer }) {
       </nav>
 
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-        {outOfDate && <OutOfDateAlert />}
+        {overview && loadFailed && <OutOfDateAlert />}
         {!overview ? (
-          <p className="text-center text-ink-muted">Cargando lote…</p>
+          loadFailed ? (
+            <LoadFailedAlert onRetry={reload} />
+          ) : (
+            <p role="status" className="text-center text-ink-muted">
+              Cargando lote…
+            </p>
+          )
         ) : tab === 'chute' ? (
           <ChuteView animals={overview.animals} onRegister={actions.registerWeighing} />
         ) : tab === 'herd' ? (
@@ -105,6 +111,18 @@ function OutOfDateAlert() {
         className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white"
       >
         Recargar
+      </button>
+    </div>
+  );
+}
+
+/** Shown when the lot could not be opened, instead of leaving "Cargando lote…" on screen forever. */
+function LoadFailedAlert({ onRetry }: { onRetry(): void }) {
+  return (
+    <div role="alert" className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 rounded-control border-2 border-error bg-error-soft p-4">
+      <p className="flex-1 font-bold text-ink">No se pudo abrir el lote. Probá de nuevo; si sigue fallando, recargá la página.</p>
+      <button type="button" onClick={onRetry} className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white">
+        Reintentar
       </button>
     </div>
   );

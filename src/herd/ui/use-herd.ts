@@ -8,7 +8,7 @@ import type { UpdateAnimalCommand } from '../application/update-animal';
 import type { UpdateLotSettingsCommand } from '../application/update-lot-settings';
 import type { Animal } from '../domain/animal';
 import type { Lot } from '../domain/lot';
-import { withRefresh } from './with-refresh';
+import { tryRefresh, withRefresh } from './with-refresh';
 
 export interface HerdUseCases {
   getLotOverview(query: { lotId: string }): Promise<LotOverview>;
@@ -24,20 +24,31 @@ export type HerdActions = Omit<HerdUseCases, 'getLotOverview'>;
 
 export function useHerd(useCases: HerdUseCases, lotId: string) {
   const [overview, setOverview] = useState<LotOverview | null>(null);
-  /** A change was saved but the lot could not be reloaded: the screens show older data until the next reload. */
-  const [outOfDate, setOutOfDate] = useState(false);
+  /**
+   * The last read of the lot failed. Before the first read this means the lot could not be opened;
+   * after a change, that the change was saved but the screens show older data until the next read.
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     setOverview(await useCases.getLotOverview({ lotId }));
-    setOutOfDate(false);
+    setLoadFailed(false);
   }, [useCases, lotId]);
 
+  const reportLoadFailed = useCallback(() => setLoadFailed(true), []);
+
+  /** Reads the lot again; also the retry when opening it failed. */
+  const reload = useCallback(() => {
+    setLoadFailed(false);
+    void tryRefresh(refresh, reportLoadFailed);
+  }, [refresh, reportLoadFailed]);
+
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    reload();
+  }, [reload]);
 
   const actions = useMemo((): HerdActions => {
-    const refreshing = withRefresh(refresh, () => setOutOfDate(true));
+    const refreshing = withRefresh(refresh, reportLoadFailed);
     return {
       registerWeighing: refreshing(useCases.registerWeighing),
       updateLotSettings: refreshing(useCases.updateLotSettings),
@@ -46,7 +57,7 @@ export function useHerd(useCases: HerdUseCases, lotId: string) {
       registerAnimalExit: refreshing(useCases.registerAnimalExit),
       deleteAnimal: refreshing(useCases.deleteAnimal),
     };
-  }, [useCases, refresh]);
+  }, [useCases, refresh, reportLoadFailed]);
 
-  return { overview, outOfDate, ...actions };
+  return { overview, loadFailed, reload, ...actions };
 }
