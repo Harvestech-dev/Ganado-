@@ -21,7 +21,7 @@ Objective: create, read, edit and remove animals of the lot without losing their
 | T2 | S1, S3–S6 | inline | done | RED: missing modules → GREEN: animal-use-cases.test.ts 13 passed; suite 125 passed. Also: exited animals cannot be weighed (S5 'leaves the chute'). |
 | T3 | S1, S6, S7 | inline | done | RED: v3 migration test failing → GREEN: contract (findAll, add/save/remove, removeByAnimal) on in-memory + Dexie, v3 sex→null; suite 132 passed. Seed animals are male (novillitos). |
 | T4 | S1, S3, S8 | inline | done (browser check in T6) | RED: date/search/form helpers missing → GREEN 12 tests; suite 144 passed. DRY: shared TextField/ChoiceField (settings refactored), withRefresh in useHerd, formatDate. |
-| T5 | S3–S6, S8 | inline | pending | ficha: history, edit, baja, delete |
+| T5 | S3–S6, S8 | inline | done | RED: exit reason + exit form → GREEN; suite 149 passed. Browser (real DB): v3 migration shows 'Sexo sin dato'; empty/duplicate errors focused; register #999 → record → edit → delete; back to 30/30; no overflow at 360px. Exit not run in browser (would leave permanent test data); covered by tests. DRY: useForm hook, WeightCurvePlot extracted. |
 | T6 | all | inline | pending | README, browser check |
 
 Route evidence: one understood feature with sequential dependencies (T2 needs T1, T4–T5 need T2–T3); no parallel units, so no writer delegation.

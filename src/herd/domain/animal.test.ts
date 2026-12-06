@@ -108,6 +108,11 @@ describe('exitAnimal', () => {
     expect(exit(new Date(2026, 11, 6))).toThrow(expect.objectContaining({ field: 'exitDate', reason: 'invalid' }));
   });
 
+  it('requires a known reason', () => {
+    const exit = () => exitAnimal(animal(), { reason: '' as never, date: TODAY }, { entryDate, today: TODAY });
+    expect(exit).toThrow(expect.objectContaining({ field: 'exitReason', reason: 'invalid' }));
+  });
+
   it('cannot exit twice', () => {
     const exited = animal({ exit: { reason: 'transfer', date: new Date(2026, 11, 1) } });
 

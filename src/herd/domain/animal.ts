@@ -2,7 +2,8 @@ import { dailyHistory, startOfDay } from './calendar';
 import type { Weighing } from './weighing';
 
 export type AnimalSex = 'male' | 'female';
-export type ExitReason = 'sale' | 'death' | 'transfer';
+export const EXIT_REASONS = ['sale', 'death', 'transfer'] as const;
+export type ExitReason = (typeof EXIT_REASONS)[number];
 
 export interface AnimalExit {
   readonly reason: ExitReason;
@@ -29,7 +30,7 @@ export interface Animal extends AnimalDetails {
   readonly exit?: AnimalExit;
 }
 
-export type AnimalField = 'tag' | 'rfid' | 'sex' | 'entryDate' | 'exitDate';
+export type AnimalField = 'tag' | 'rfid' | 'sex' | 'entryDate' | 'exitReason' | 'exitDate';
 
 export class InvalidAnimalError extends Error {
   constructor(
@@ -108,6 +109,7 @@ export function assertEntryDate(date: Date, today: Date): void {
 
 export function exitAnimal(animal: Animal, exit: AnimalExit, context: { entryDate: Date; today: Date }): Animal {
   if (!isActive(animal)) throw new AnimalAlreadyExitedError(animal.id);
+  if (!EXIT_REASONS.includes(exit.reason)) throw new InvalidAnimalError('exitReason', 'invalid');
   if (Number.isNaN(exit.date.getTime()) || !isDayWithin(exit.date, context.today, context.entryDate)) {
     throw new InvalidAnimalError('exitDate', 'invalid');
   }
