@@ -17,7 +17,7 @@ export interface DeleteAnimalCommand {
 export const deleteAnimal =
   ({ animals, weighings, atomically }: Pick<HerdStore, 'animals' | 'weighings' | 'atomically'>) =>
   ({ animalId }: DeleteAnimalCommand): Promise<void> =>
-    // One unit: a weighing taken meanwhile cannot be deleted unseen, and the animal never loses only half its data.
+    // One unit: the deletable check and both removals, so the animal never loses only half its data.
     atomically(async () => {
       const animal = await findAnimalOrThrow(animals, animalId);
       if (!canDelete(animal, await weighings.findByAnimalIds([animalId]))) throw new AnimalNotDeletableError(animalId);
