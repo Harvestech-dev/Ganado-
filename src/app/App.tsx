@@ -2,20 +2,22 @@ import { useMemo, useState } from 'react';
 import { SimulatorView } from '../economics/ui/simulator-view';
 import { ChuteView } from '../herd/ui/chute/chute-view';
 import { DashboardView } from '../herd/ui/dashboard/dashboard-view';
+import { RodeoView } from '../herd/ui/rodeo/rodeo-view';
 import { LotSettingsView } from '../herd/ui/settings/lot-settings-view';
 import { useHerd } from '../herd/ui/use-herd';
 import type { AppContainer } from './composition-root';
 import { toSimulationSubjects } from './simulation-subjects';
 
-type Tab = 'chute' | 'dashboard' | 'simulator' | 'settings';
+type Tab = 'chute' | 'herd' | 'dashboard' | 'simulator' | 'settings';
 
 export function App({ container }: { container: AppContainer }) {
   const [tab, setTab] = useState<Tab>('chute');
-  const { overview, registerWeighing, updateLotSettings } = useHerd(container.herd, container.lotId);
+  const { overview, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
 
   const tabs: Array<{ id: Tab; label: string; badge?: string }> = [
     { id: 'chute', label: 'Modo manga' },
+    { id: 'herd', label: 'Rodeo' },
     {
       id: 'dashboard',
       label: 'Dashboard',
@@ -76,13 +78,15 @@ export function App({ container }: { container: AppContainer }) {
         {!overview ? (
           <p className="text-center text-ink-muted">Cargando lote…</p>
         ) : tab === 'chute' ? (
-          <ChuteView animals={overview.animals} onRegister={registerWeighing} />
+          <ChuteView animals={overview.animals} onRegister={actions.registerWeighing} />
+        ) : tab === 'herd' ? (
+          <RodeoView overview={overview} actions={actions} />
         ) : tab === 'dashboard' ? (
           <DashboardView overview={overview} />
         ) : tab === 'simulator' ? (
           <SimulatorView subjects={subjects} lotDailyCost={overview.lot.dailyCostPerHead} simulate={container.economics.simulateSale} />
         ) : (
-          <LotSettingsView lot={overview.lot} onSave={updateLotSettings} />
+          <LotSettingsView lot={overview.lot} onSave={actions.updateLotSettings} />
         )}
       </main>
     </div>

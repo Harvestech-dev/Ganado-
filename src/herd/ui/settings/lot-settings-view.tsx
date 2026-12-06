@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { UpdateLotSettingsCommand } from '../../application/update-lot-settings';
 import { InvalidLotSettingsError, type Lot, type LotSettings } from '../../domain/lot';
 import { Panel } from '../../../shared/ui/panel';
+import { TextField } from '../../../shared/ui/text-field';
 import { fromFormValues, toFormValues, type LotSettingsFormValues } from './lot-settings-form';
 
 interface LotSettingsViewProps {
@@ -65,44 +66,24 @@ export function LotSettingsView({ lot, onSave }: LotSettingsViewProps) {
     <div className="mx-auto max-w-2xl">
       <Panel title={`Configuración · ${lot.name}`} lede="Valores que define el administrador del lote. Se aplican apenas se guardan.">
         <form noValidate onSubmit={handleSubmit} className="space-y-6">
-          {FIELDS.map(({ field, label, unit, help, error }) => {
-            const invalid = status?.kind === 'invalid' && status.field === field;
-            const id = `lot-${field}`;
-            return (
-              <div key={field} className="space-y-2">
-                <label htmlFor={id} className="block font-headline text-base font-bold text-ink">
-                  {label}
-                </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    ref={(el) => {
-                      inputs.current[field] = el;
-                    }}
-                    id={id}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={values[field]}
-                    onChange={(e) => change(field, e.target.value)}
-                    aria-invalid={invalid}
-                    aria-describedby={`${id}-help${invalid ? ` ${id}-error` : ''}`}
-                    className={`min-h-14 w-40 rounded-control border-2 bg-surface px-4 text-right font-headline text-2xl font-extrabold tabular-nums text-ink ${
-                      invalid ? 'border-error' : 'border-ink'
-                    }`}
-                  />
-                  <span className="font-headline text-lg font-bold text-ink">{unit}</span>
-                </div>
-                <p id={`${id}-help`} className="text-base text-ink-muted">
-                  {help}
-                </p>
-                {invalid && (
-                  <p id={`${id}-error`} className="flex items-center gap-2 font-bold text-error">
-                    <span aria-hidden="true">✕</span> {error}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+          {FIELDS.map(({ field, label, unit, help, error }) => (
+            <TextField
+              key={field}
+              id={`lot-${field}`}
+              label={label}
+              unit={unit}
+              help={help}
+              error={status?.kind === 'invalid' && status.field === field ? error : null}
+              size="number"
+              inputMode="decimal"
+              autoComplete="off"
+              value={values[field]}
+              onChange={(e) => change(field, e.target.value)}
+              inputRef={(el) => {
+                inputs.current[field] = el;
+              }}
+            />
+          ))}
 
           <div className="flex flex-wrap items-center gap-4 border-t border-outline-soft pt-6">
             <button
