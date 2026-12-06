@@ -17,3 +17,5 @@ export const exitReasonLabel = (reason: ExitReason) => EXIT_REASON_OPTIONS.find(
 
 /** Suggestions only: any breed can be typed. */
 export const COMMON_BREEDS = ['Aberdeen Angus', 'Brangus', 'Braford', 'Hereford', 'Shorthorn', 'Cruza'];
+
+export const INVALID_WEIGHT_MESSAGE = 'El peso tiene que ser mayor a 0 kg.';

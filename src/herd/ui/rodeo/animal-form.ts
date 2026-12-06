@@ -3,6 +3,7 @@ import { InvalidWeightError } from '../../domain/weighing';
 import type { AnimalIdentity } from '../../application/animal-overview';
 import { parseDateInput, toDateInput } from '../../../shared/ui/date';
 import { parseDecimal } from '../../../shared/ui/number';
+import { INVALID_WEIGHT_MESSAGE } from './labels';
 
 /** What the animal form shows: text as typed. Entry fields are only used when registering. */
 export interface AnimalFormValues {
@@ -62,8 +63,8 @@ const MESSAGES: Record<string, string> = {
 
 /** Which field a rejection belongs to, and what to tell the user next to it. Null for unexpected errors. */
 export function errorField(error: unknown): { field: AnimalFormField; message: string } | null {
-  if (error instanceof InvalidWeightError) return { field: 'entryWeightKg', message: 'El peso tiene que ser mayor a 0 kg.' };
-  if (error instanceof InvalidAnimalError && error.field !== 'exitDate') {
+  if (error instanceof InvalidWeightError) return { field: 'entryWeightKg', message: INVALID_WEIGHT_MESSAGE };
+  if (error instanceof InvalidAnimalError && error.field !== 'exitDate' && error.field !== 'exitReason') {
     return { field: error.field, message: MESSAGES[`${error.field}:${error.reason}`] ?? 'Revisá este dato.' };
   }
   return null;

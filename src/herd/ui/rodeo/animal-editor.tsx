@@ -1,6 +1,7 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import type { ChangeEvent } from 'react';
 import { ChoiceField } from '../../../shared/ui/choice-field';
 import { TextField } from '../../../shared/ui/text-field';
+import { useForm } from '../../../shared/ui/use-form';
 import { errorField, type AnimalFormField, type AnimalFormValues } from './animal-form';
 import { COMMON_BREEDS, SEX_OPTIONS } from './labels';
 
@@ -12,62 +13,32 @@ interface AnimalEditorProps {
   onCancel(): void;
 }
 
-type FieldError = { field: AnimalFormField; message: string };
 type TextFieldName = Exclude<AnimalFormField, 'sex'>;
 
 /** Form to register an animal or correct its details. Entry date and weight only exist when registering. */
 export function AnimalEditor({ mode, initial, onSubmit, onCancel }: AnimalEditorProps) {
-  const [values, setValues] = useState(initial);
-  const [error, setError] = useState<FieldError | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const inputs = useRef<Partial<Record<AnimalFormField, HTMLInputElement | null>>>({});
-
-  const set = <K extends AnimalFormField>(field: K, value: AnimalFormValues[K]) => {
-    setValues((prev) => ({ ...prev, [field]: value }));
-    if (error?.field === field) setError(null);
-    setFailed(false);
-  };
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    try {
-      await onSubmit(values);
-    } catch (caught) {
-      const rejected = errorField(caught);
-      setError(rejected);
-      setFailed(!rejected);
-      if (rejected) inputs.current[rejected.field]?.focus();
-    } finally {
-      setSaving(false);
-    }
-  };
+  const form = useForm(initial, { submit: onSubmit, toFieldError: errorField });
 
   const field = (name: TextFieldName) => ({
     id: `animal-${name}`,
-    value: values[name],
-    error: error?.field === name ? error.message : null,
-    inputRef: (el: HTMLInputElement | null) => {
-      inputs.current[name] = el;
-    },
-    onChange: (e: ChangeEvent<HTMLInputElement>) => set(name, e.target.value),
+    value: form.values[name],
+    error: form.errorFor(name),
+    inputRef: form.register(name),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => form.set(name, e.target.value),
   });
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-6">
+    <form noValidate onSubmit={form.handleSubmit} className="space-y-6">
       <TextField {...field('tag')} label="Caravana" autoComplete="off" autoFocus={mode === 'register'} />
       <TextField {...field('rfid')} label="RFID (opcional)" help="Caravana electrónica: 15 dígitos." inputMode="numeric" autoComplete="off" />
       <ChoiceField
         id="animal-sex"
         legend="Sexo"
         options={SEX_OPTIONS}
-        value={values.sex}
-        onChange={(sex) => set('sex', sex)}
-        error={error?.field === 'sex' ? error.message : null}
-        inputRef={(el) => {
-          inputs.current.sex = el;
-        }}
+        value={form.values.sex}
+        onChange={(sex) => form.set('sex', sex)}
+        error={form.errorFor('sex')}
+        inputRef={form.register('sex')}
       />
       <TextField {...field('breed')} label="Raza (opcional)" list="animal-breeds" autoComplete="off" />
       <datalist id="animal-breeds">
@@ -95,7 +66,7 @@ export function AnimalEditor({ mode, initial, onSubmit, onCancel }: AnimalEditor
       <div className="flex flex-wrap items-center gap-3 border-t border-outline-soft pt-6">
         <button
           type="submit"
-          disabled={saving}
+          disabled={form.saving}
           className="min-h-14 rounded-control bg-positive px-8 font-headline text-lg font-extrabold text-white shadow-lift transition-colors hover:bg-positive-hover active:translate-y-0.5 disabled:opacity-60"
         >
           {mode === 'register' ? 'Registrar animal' : 'Guardar cambios'}
@@ -108,7 +79,7 @@ export function AnimalEditor({ mode, initial, onSubmit, onCancel }: AnimalEditor
           Cancelar
         </button>
         <p role="status" className="font-headline font-bold text-error">
-          {failed && 'No se pudo guardar. Probá de nuevo.'}
+          {form.failed && 'No se pudo guardar. Probá de nuevo.'}
         </p>
       </div>
     </form>

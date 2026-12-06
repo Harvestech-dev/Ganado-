@@ -1,6 +1,6 @@
 # Animal CRUD (cabezas de ganado)
 
-Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (from `main` at 5b7bbb6, pushed to GitHub). Delivery: ask-on-risk, work-unit commits; push and PR are the user's call. Test runner: Vitest (`npm test`).
+Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (rebased on `main` at b6f5fa6; local, not pushed). Delivery: ask-on-risk → stacked PRs to main (user choice, L8): PR 1 `feat/animal-crud-01-domain` (8994816, ab13fc0), PR 2 `feat/animal-crud-02-rodeo` (fb7c68d), PR 3 `feat/animal-crud-03-record` (d46a888 onward). Test runner: Vitest (`npm test`).
 
 ## Specs
 
@@ -21,8 +21,8 @@ Objective: create, read, edit and remove animals of the lot without losing their
 | T2 | S1, S3–S6 | inline | done | RED: missing modules → GREEN: animal-use-cases.test.ts 13 passed; suite 125 passed. Also: exited animals cannot be weighed (S5 'leaves the chute'). |
 | T3 | S1, S6, S7 | inline | done | RED: v3 migration test failing → GREEN: contract (findAll, add/save/remove, removeByAnimal) on in-memory + Dexie, v3 sex→null; suite 132 passed. Seed animals are male (novillitos). |
 | T4 | S1, S3, S8 | inline | done (browser check in T6) | RED: date/search/form helpers missing → GREEN 12 tests; suite 144 passed. DRY: shared TextField/ChoiceField (settings refactored), withRefresh in useHerd, formatDate. |
-| T5 | S3–S6, S8 | inline | pending | ficha: history, edit, baja, delete |
-| T6 | all | inline | pending | README, browser check |
+| T5 | S3–S6, S8 | inline | done | RED: exit reason + exit form → GREEN; suite 149 passed. Browser (real DB): v3 migration shows 'Sexo sin dato'; empty/duplicate errors focused; register #999 → record → edit → delete; back to 30/30; no overflow at 360px. Exit not run in browser (would leave permanent test data); covered by tests. DRY: useForm hook, WeightCurvePlot extracted. |
+| T6 | all | inline | done | README (Part 1 Rodeo row, Part 2 rules + v3 migration); typecheck, 149 tests, build OK. Risk: item 1 (guarded deletion of stored data + v3 migration) → independent verifier. |
 
 Route evidence: one understood feature with sequential dependencies (T2 needs T1, T4–T5 need T2–T3); no parallel units, so no writer delegation.
 
@@ -33,3 +33,6 @@ Route evidence: one understood feature with sequential dependencies (T2 needs T1
 - **L3:** Entry date is not stored on the animal: it is the date of the entry weighing (single source of truth). Exit weight is a weighing, not a field.
 - **L4 (2026-12-05, user):** "subimos toda la carpeta a github? Este es el repo creado: https://github.com/Harvestech-dev/Ganado-.git" → "sí, subilo así". Pushed `main` (5b7bbb6, `entregables/` ignored). Feature continues on `feat/animal-crud`; T1 code is part of the initial commit.
 - **L5 (2026-12-06):** README rewritten in Spanish and pushed to `main` (b6f5fa6); feature branch rebased on it. Engram mirror pending: Engram now sees two projects (`ganado$`, `ganado-`) and needs the user to choose.
+- L6 (2026-12-06): Independent verifier: S1–S5, S7, S8 pass; S6 fail (B1: canDelete counted weighing days, so a same-day chute weighing was deleted with the animal). Fix: count records (RED use-case test → GREEN, suite 150). Advisories kept for later: exited animals have no record screen; exit weight can predate the last weighing; non-transactional two-step writes; silent delete failure in the UI; editing an old animal forces choosing sex.
+- L7 (2026-12-06, user): "el nombre real es ganado$, github le puso ganado- porque no podía escribir $" — Engram project is `ganado$`; mirror saved there.
+- L8 (2026-12-06, user): "sí, subila y abrí el PR"; ~1,900 changed lines, so asked for a chain strategy → "3 PRs encadenados". Slice boundaries checked alone: ab13fc0 132 tests, fb7c68d 144 tests, typecheck clean.
