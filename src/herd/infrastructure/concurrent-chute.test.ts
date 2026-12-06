@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AnimalAlreadyExitedError } from '../domain/animal';
-import { deleteAnimal } from '../application/delete-animal';
+import { AnimalNotDeletableError, deleteAnimal } from '../application/delete-animal';
 import { AnimalNotFoundError } from '../application/lookups';
 import type { HerdStore } from '../application/ports';
 import { registerAnimal } from '../application/register-animal';
@@ -52,7 +52,8 @@ describe.each(stores)('chute weighing racing a change: %s', (_name, createStore)
 
     const [weighed, deleted] = await Promise.allSettled([app.weigh(app.newcomerId), app.remove(app.newcomerId)]);
 
-    expect([weighed.status, deleted.status]).toEqual(['fulfilled', 'rejected']);
+    expect(weighed.status).toBe('fulfilled');
+    expect(deleted).toMatchObject({ status: 'rejected', reason: expect.any(AnimalNotDeletableError) });
     expect(await app.store.weighings.findByAnimalIds([app.newcomerId])).toHaveLength(2);
   });
 
