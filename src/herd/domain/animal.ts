@@ -60,12 +60,13 @@ export const isActive = (animal: Animal) => animal.exit === undefined;
 const rfidDigits = (rfid: string) => rfid.replace(/\s/g, '');
 const optional = (text: string | undefined) => (text?.trim() ? text.trim() : undefined);
 
-function normalizeDetails(input: AnimalDetails): AnimalDetails {
+/** `sexMayStayUnknown`: only an animal loaded before sex was recorded may keep it unknown; new animals must have it. */
+function normalizeDetails(input: AnimalDetails, sexMayStayUnknown = false): AnimalDetails {
   const tag = input.tag.trim();
   const rfid = optional(input.rfid);
   if (!tag || tag.length > MAX_TAG_LENGTH) throw new InvalidAnimalError('tag', 'invalid');
   if (rfid !== undefined && !RFID_DIGITS.test(rfidDigits(rfid))) throw new InvalidAnimalError('rfid', 'invalid');
-  if (input.sex === null) throw new InvalidAnimalError('sex', 'invalid');
+  if (input.sex === null && !sexMayStayUnknown) throw new InvalidAnimalError('sex', 'invalid');
 
   const breed = optional(input.breed);
   const origin = optional(input.origin);
@@ -88,7 +89,7 @@ export function createAnimal(input: { id: string; lotId: string; details: Animal
 
 /** `herd` may include the animal itself: it is never compared with itself. */
 export function changeAnimalDetails(animal: Animal, input: AnimalDetails, herd: readonly Animal[]): Animal {
-  const details = normalizeDetails(input);
+  const details = normalizeDetails(input, animal.sex === null);
   assertUnique(
     details,
     herd.filter((other) => other.id !== animal.id),

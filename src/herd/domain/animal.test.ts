@@ -77,6 +77,15 @@ describe('changeAnimalDetails', () => {
     });
   });
 
+  it('lets an animal loaded before sex was recorded keep it unknown, but never clears a known sex', () => {
+    const unknown = animal({ sex: null });
+
+    expect(changeAnimalDetails(unknown, { tag: '105', sex: null }, [unknown])).toEqual({ id: 'a1', lotId: 'lot-1', tag: '105', sex: null });
+    expect(() => changeAnimalDetails(animal(), { tag: '101', sex: null }, [animal()])).toThrow(
+      expect.objectContaining({ field: 'sex', reason: 'invalid' }),
+    );
+  });
+
   it('checks uniqueness against the other animals only', () => {
     const current = animal();
     const other = animal({ id: 'a2', tag: '102' });
