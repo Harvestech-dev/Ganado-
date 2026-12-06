@@ -58,6 +58,8 @@ export async function createDexieHerdStore(db: GanadoDatabase, seed: HerdSnapsho
   await seedIfEmpty(db, seed);
 
   return {
+    // IndexedDB read-write transactions over the same tables already run one at a time and roll back on error.
+    atomically: (work) => db.transaction('rw', db.lots, db.animals, db.weighings, work),
     lots: {
       findById: async (id) => (await db.lots.get(id)) ?? null,
       save: async (lot) => {

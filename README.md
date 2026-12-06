@@ -159,8 +159,8 @@ g = (costo·d / (1 − gastos) + peso · (precioHoy − precioEnDía)) / (d · p
 |-----------|-------|
 | Alta | Caravana, sexo y peso de ingreso son obligatorios; RFID, raza y origen o proveedor son opcionales. El peso de ingreso queda como la primera pesada, fechada el día de ingreso, así nunca existe un animal sin pesadas. |
 | Unicidad | La caravana no se repite entre animales **activos** (se puede reutilizar después de una baja). El RFID es único para siempre, ignorando espacios. Lo valida el dominio (`src/herd/domain/animal.ts`). |
-| Ficha | Datos del animal, curva de peso y tabla de pesadas (real, esperado y desvío). |
-| Corrección | Caravana, RFID, raza, sexo y origen. La fecha y el peso de ingreso no se editan: son su primera pesada. |
+| Ficha | Datos del animal, curva de peso y tabla de pesadas (real, esperado y desvío). Los animales dados de baja también tienen ficha, solo de consulta, con el motivo y la fecha de la baja. |
+| Corrección | Caravana, RFID, raza, sexo y origen. La fecha y el peso de ingreso no se editan: son su primera pesada. Un animal cargado sin sexo puede seguir "sin dato"; uno con sexo cargado no puede volver a "sin dato". |
 | Baja | Motivo (venta, muerte o transferencia) y fecha, entre su última pesada y hoy. En una venta, el peso de salida opcional se guarda como su última pesada. El animal sale de la manga y de los indicadores, pero su historial queda en "Bajas". |
 | Eliminar | Solo para errores de carga: un animal activo sin ninguna pesada aparte de la de ingreso. Borra el animal y su pesada de ingreso. |
 
@@ -179,6 +179,7 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
 ### Almacenamiento offline
 
 - **Dónde:** IndexedDB del navegador, en la base `ganado`. El lote piloto se carga solo si la base está vacía.
+- **Todo o nada:** alta, corrección, baja y borrado corren cada uno en una transacción (`HerdStore.atomically`). Si una escritura falla, no queda nada a medias, y dos cambios no se pisan entre el control de caravana única y el guardado.
 - **Para empezar de cero:** borrar la base desde las herramientas de desarrollo del navegador (Application → IndexedDB).
 - **Cambios de esquema:** requieren una nueva `version()` con su migración en `src/herd/infrastructure/dexie/dexie-herd-store.ts`.
   - La versión 2 completa la configuración de los lotes creados con la versión 1, sin tocar los valores guardados.

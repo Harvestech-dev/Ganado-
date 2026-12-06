@@ -35,6 +35,12 @@ export interface HerdStore {
   readonly lots: LotRepository;
   readonly animals: AnimalRepository;
   readonly weighings: WeighingRepository;
+  /**
+   * Runs `work` as one unit: either all its writes are kept or, if it throws, none are (the error is rethrown).
+   * Units run one at a time, so a check followed by a write (a unique tag, for instance) is not interleaved.
+   * Not reentrant: never call it from inside another unit.
+   */
+  atomically<T>(work: () => Promise<T>): Promise<T>;
 }
 
 export interface HerdSnapshot {
