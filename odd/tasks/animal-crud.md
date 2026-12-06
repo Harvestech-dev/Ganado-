@@ -1,6 +1,6 @@
 # Animal CRUD (cabezas de ganado)
 
-Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (rebased on `main` at b6f5fa6; local, not pushed). Delivery: ask-on-risk, work-unit commits; push and PR are the user's call. Test runner: Vitest (`npm test`).
+Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (rebased on `main` at b6f5fa6; local, not pushed). Delivery: ask-on-risk → stacked PRs to main (user choice, L8): PR 1 `feat/animal-crud-01-domain` (8994816, ab13fc0), PR 2 `feat/animal-crud-02-rodeo` (fb7c68d), PR 3 `feat/animal-crud-03-record` (d46a888 onward). Test runner: Vitest (`npm test`).
 
 ## Specs
 
@@ -35,3 +35,4 @@ Route evidence: one understood feature with sequential dependencies (T2 needs T1
 - **L5 (2026-12-06):** README rewritten in Spanish and pushed to `main` (b6f5fa6); feature branch rebased on it. Engram mirror pending: Engram now sees two projects (`ganado$`, `ganado-`) and needs the user to choose.
 - L6 (2026-12-06): Independent verifier: S1–S5, S7, S8 pass; S6 fail (B1: canDelete counted weighing days, so a same-day chute weighing was deleted with the animal). Fix: count records (RED use-case test → GREEN, suite 150). Advisories kept for later: exited animals have no record screen; exit weight can predate the last weighing; non-transactional two-step writes; silent delete failure in the UI; editing an old animal forces choosing sex.
 - L7 (2026-12-06, user): "el nombre real es ganado$, github le puso ganado- porque no podía escribir $" — Engram project is `ganado$`; mirror saved there.
+- L8 (2026-12-06, user): "sí, subila y abrí el PR"; ~1,900 changed lines, so asked for a chain strategy → "3 PRs encadenados". Slice boundaries checked alone: ab13fc0 132 tests, fb7c68d 144 tests, typecheck clean.
