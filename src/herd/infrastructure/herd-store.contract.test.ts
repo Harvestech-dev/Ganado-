@@ -122,6 +122,22 @@ describe.each(adapters)('HerdStore atomicity: %s', (_name, createStore) => {
     expect(await store.animals.findById('TR-102')).toMatchObject({ origin: 'Feria' });
   });
 
+  it('runs units one at a time, so a check and its write are never interleaved', async () => {
+    const store = await createStore();
+    // Each unit adds a weighing only if the animal has none yet: run together, exactly one may write.
+    const addFirstWeighing = (id: string) =>
+      store.atomically(async () => {
+        if ((await store.weighings.findByAnimalIds(['TR-102'])).length > 0) return false;
+        await store.weighings.add({ id, animalId: 'TR-102', weightKg: 290, weighedAt: new Date(2026, 10, 3) });
+        return true;
+      });
+
+    const results = await Promise.all([addFirstWeighing('w3'), addFirstWeighing('w4')]);
+
+    expect(results.sort()).toEqual([false, true]);
+    expect(await store.weighings.findByAnimalIds(['TR-102'])).toHaveLength(1);
+  });
+
   it('undoes every write of an atomic unit that fails, and rethrows its error', async () => {
     const store = await createStore();
     const failure = new Error('second write failed');
