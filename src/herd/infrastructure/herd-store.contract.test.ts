@@ -107,6 +107,38 @@ describe.each(adapters)('HerdStore contract: %s', (_name, createStore) => {
   });
 });
 
+describe.each(adapters)('HerdStore atomicity: %s', (_name, createStore) => {
+  it('applies every write of an atomic unit and returns its result', async () => {
+    const store = await createStore();
+
+    const result = await store.atomically(async () => {
+      await store.weighings.add({ id: 'w3', animalId: 'TR-102', weightKg: 290, weighedAt: new Date(2026, 10, 3) });
+      await store.animals.save({ id: 'TR-102', lotId: 'lot-1', tag: '102', sex: 'male', origin: 'Feria' });
+      return 'done';
+    });
+
+    expect(result).toBe('done');
+    expect(await store.weighings.findByAnimalIds(['TR-102'])).toHaveLength(1);
+    expect(await store.animals.findById('TR-102')).toMatchObject({ origin: 'Feria' });
+  });
+
+  it('undoes every write of an atomic unit that fails, and rethrows its error', async () => {
+    const store = await createStore();
+    const failure = new Error('second write failed');
+
+    const unit = store.atomically(async () => {
+      await store.weighings.add({ id: 'w3', animalId: 'TR-102', weightKg: 290, weighedAt: new Date(2026, 10, 3) });
+      await store.animals.remove('TR-101');
+      await store.weighings.removeByAnimal('TR-101');
+      throw failure;
+    });
+
+    await expect(unit).rejects.toBe(failure);
+    expect(await store.weighings.findByAnimalIds(['TR-101', 'TR-102'])).toEqual([snapshot.weighings[0]]);
+    expect((await store.animals.findAll()).map((a) => a.id).sort()).toEqual(['TR-101', 'TR-102', 'TR-900']);
+  });
+});
+
 describe('Dexie herd store', () => {
   it('seeds only an empty database, so stored weighings survive a restart', async () => {
     const db = new GanadoDatabase(`ganado-test-${++dbSeq}`);

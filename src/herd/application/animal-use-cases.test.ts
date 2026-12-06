@@ -196,3 +196,46 @@ describe('deleteAnimal', () => {
     expect((await app.overview()).animals[0]).toMatchObject({ id: 'TR-101', deletable: false });
   });
 });
+
+describe('two-step changes are all-or-nothing', () => {
+  const failing = () => {
+    const deps = createTestDeps();
+    const failure = new Error('storage failed');
+    const failOn = <A extends unknown[]>(_method: (...args: A) => Promise<void>) => async (..._args: A) => {
+      throw failure;
+    };
+    return { deps, failure, failOn };
+  };
+  const snapshotOf = async (deps: ReturnType<typeof createTestDeps>) => ({
+    animals: await deps.animals.findAll(),
+    weighings: await deps.weighings.findByAnimalIds((await deps.animals.findAll()).map((a) => a.id).concat('new-1')),
+  });
+
+  it('registering keeps no entry weighing when the animal cannot be stored', async () => {
+    const { deps, failure, failOn } = failing();
+    const before = await snapshotOf(deps);
+    const register = registerAnimal({ ...deps, animals: { ...deps.animals, add: failOn(deps.animals.add) } });
+
+    await expect(register(newcomer)).rejects.toBe(failure);
+    expect(await snapshotOf(deps)).toEqual(before);
+  });
+
+  it('exiting keeps no sale weighing when the exit cannot be stored', async () => {
+    const { deps, failure, failOn } = failing();
+    const before = await snapshotOf(deps);
+    const exit = registerAnimalExit({ ...deps, animals: { ...deps.animals, save: failOn(deps.animals.save) } });
+
+    await expect(exit({ animalId: 'TR-101', reason: 'sale', date: NOW, exitWeightKg: 331 })).rejects.toBe(failure);
+    expect(await snapshotOf(deps)).toEqual(before);
+  });
+
+  it('deleting keeps the animal when its weighings cannot be removed', async () => {
+    const { deps, failure, failOn } = failing();
+    await registerAnimal(deps)(newcomer);
+    const before = await snapshotOf(deps);
+    const remove = deleteAnimal({ ...deps, weighings: { ...deps.weighings, removeByAnimal: failOn(deps.weighings.removeByAnimal) } });
+
+    await expect(remove({ animalId: 'new-1' })).rejects.toBe(failure);
+    expect(await snapshotOf(deps)).toEqual(before);
+  });
+});

@@ -15,17 +15,18 @@ type Deps = HerdStore & { clock: Clock; newId: IdGenerator };
 
 /** Registers an animal with its entry weighing, so an animal never exists without weighings. */
 export const registerAnimal =
-  ({ lots, animals, weighings, clock, newId }: Deps) =>
-  async ({ lotId, details, entryDate, entryWeightKg }: RegisterAnimalCommand): Promise<Animal> => {
-    await findLotOrThrow(lots, lotId);
-    const now = clock();
-    // Validate everything before writing anything.
-    const animal = createAnimal({ id: newId(), lotId, details, existing: await animals.findAll() });
-    assertEntryDate(entryDate, now);
-    const entry = createWeighing({ id: newId(), animalId: animal.id, weightKg: entryWeightKg, weighedAt: momentOn(entryDate, now) });
+  ({ lots, animals, weighings, atomically, clock, newId }: Deps) =>
+  ({ lotId, details, entryDate, entryWeightKg }: RegisterAnimalCommand): Promise<Animal> =>
+    // One unit: the tag check and both writes, so neither a duplicate nor an orphan weighing can slip in.
+    atomically(async () => {
+      await findLotOrThrow(lots, lotId);
+      const now = clock();
+      // Validate everything before writing anything.
+      const animal = createAnimal({ id: newId(), lotId, details, existing: await animals.findAll() });
+      assertEntryDate(entryDate, now);
+      const entry = createWeighing({ id: newId(), animalId: animal.id, weightKg: entryWeightKg, weighedAt: momentOn(entryDate, now) });
 
-    // Weighing first: if the second write fails, an orphan weighing is invisible, an animal without weighings is not.
-    await weighings.add(entry);
-    await animals.add(animal);
-    return animal;
-  };
+      await weighings.add(entry);
+      await animals.add(animal);
+      return animal;
+    });

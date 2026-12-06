@@ -12,22 +12,26 @@ export interface RegisterAnimalExitCommand {
   readonly exitWeightKg?: number;
 }
 
-type Deps = Pick<HerdStore, 'animals' | 'weighings'> & { clock: Clock; newId: IdGenerator };
+type Deps = Pick<HerdStore, 'animals' | 'weighings' | 'atomically'> & { clock: Clock; newId: IdGenerator };
 
 /** The animal leaves the lot (sale, death, transfer); its history is kept. */
 export const registerAnimalExit =
-  ({ animals, weighings, clock, newId }: Deps) =>
-  async ({ animalId, reason, date, exitWeightKg }: RegisterAnimalExitCommand): Promise<Animal> => {
-    const animal = await findAnimalOrThrow(animals, animalId);
-    const last = dailyHistory(await weighings.findByAnimalIds([animalId])).at(-1);
-    if (!last) throw new Error(`Animal without weighings: ${animalId}`);
-    const now = clock();
+  ({ animals, weighings, atomically, clock, newId }: Deps) =>
+  ({ animalId, reason, date, exitWeightKg }: RegisterAnimalExitCommand): Promise<Animal> =>
+    // One unit: the sale weighing is kept only together with the exit.
+    atomically(async () => {
+      const animal = await findAnimalOrThrow(animals, animalId);
+      const last = dailyHistory(await weighings.findByAnimalIds([animalId])).at(-1);
+      if (!last) throw new Error(`Animal without weighings: ${animalId}`);
+      const now = clock();
 
-    const exited = exitAnimal(animal, { reason, date }, { lastWeighedAt: last.weighedAt, today: now });
-    const exitWeighing =
-      exitWeightKg === undefined ? null : createWeighing({ id: newId(), animalId, weightKg: exitWeightKg, weighedAt: closingMomentOn(date, now) });
+      const exited = exitAnimal(animal, { reason, date }, { lastWeighedAt: last.weighedAt, today: now });
+      const exitWeighing =
+        exitWeightKg === undefined
+          ? null
+          : createWeighing({ id: newId(), animalId, weightKg: exitWeightKg, weighedAt: closingMomentOn(date, now) });
 
-    if (exitWeighing) await weighings.add(exitWeighing);
-    await animals.save(exited);
-    return exited;
-  };
+      if (exitWeighing) await weighings.add(exitWeighing);
+      await animals.save(exited);
+      return exited;
+    });

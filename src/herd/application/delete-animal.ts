@@ -15,12 +15,12 @@ export interface DeleteAnimalCommand {
 
 /** Removes a loading mistake: an active animal with no weighing besides its entry one. */
 export const deleteAnimal =
-  ({ animals, weighings }: Pick<HerdStore, 'animals' | 'weighings'>) =>
-  async ({ animalId }: DeleteAnimalCommand): Promise<void> => {
-    const animal = await findAnimalOrThrow(animals, animalId);
-    if (!canDelete(animal, await weighings.findByAnimalIds([animalId]))) throw new AnimalNotDeletableError(animalId);
-
-    // Animal first: if the second write fails, orphan weighings are invisible.
-    await animals.remove(animalId);
-    await weighings.removeByAnimal(animalId);
-  };
+  ({ animals, weighings, atomically }: Pick<HerdStore, 'animals' | 'weighings' | 'atomically'>) =>
+  ({ animalId }: DeleteAnimalCommand): Promise<void> =>
+    // One unit: a weighing taken meanwhile cannot be deleted unseen, and the animal never loses only half its data.
+    atomically(async () => {
+      const animal = await findAnimalOrThrow(animals, animalId);
+      if (!canDelete(animal, await weighings.findByAnimalIds([animalId]))) throw new AnimalNotDeletableError(animalId);
+      await animals.remove(animalId);
+      await weighings.removeByAnimal(animalId);
+    });
