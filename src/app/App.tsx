@@ -12,7 +12,7 @@ type Tab = 'chute' | 'herd' | 'dashboard' | 'simulator' | 'settings';
 
 export function App({ container }: { container: AppContainer }) {
   const [tab, setTab] = useState<Tab>('chute');
-  const { overview, ...actions } = useHerd(container.herd, container.lotId);
+  const { overview, outOfDate, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
 
   const tabs: Array<{ id: Tab; label: string; badge?: string }> = [
@@ -75,6 +75,7 @@ export function App({ container }: { container: AppContainer }) {
       </nav>
 
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        {outOfDate && <OutOfDateAlert />}
         {!overview ? (
           <p className="text-center text-ink-muted">Cargando lote…</p>
         ) : tab === 'chute' ? (
@@ -89,6 +90,22 @@ export function App({ container }: { container: AppContainer }) {
           <LotSettingsView lot={overview.lot} onSave={actions.updateLotSettings} />
         )}
       </main>
+    </div>
+  );
+}
+
+/** Shown when a change was saved but the lot could not be reloaded, so nobody redoes a change that already happened. */
+function OutOfDateAlert() {
+  return (
+    <div role="alert" className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-3 rounded-control border-2 border-error bg-error-soft p-4">
+      <p className="flex-1 font-bold text-ink">Se guardó, pero la pantalla no se pudo actualizar. Recargá para ver los datos al día.</p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white"
+      >
+        Recargar
+      </button>
     </div>
   );
 }
