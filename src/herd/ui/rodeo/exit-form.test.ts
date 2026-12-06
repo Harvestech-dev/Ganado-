@@ -28,7 +28,7 @@ describe('exit form', () => {
     expect(exitErrorField(new InvalidAnimalError('exitReason', 'invalid'))).toEqual({ field: 'reason', message: 'Elegí el motivo de la baja.' });
     expect(exitErrorField(new InvalidAnimalError('exitDate', 'invalid'))).toEqual({
       field: 'date',
-      message: 'La fecha tiene que estar entre el ingreso y hoy.',
+      message: 'La fecha no puede ser anterior a su última pesada ni posterior a hoy.',
     });
     expect(exitErrorField(new InvalidWeightError(-1))).toEqual({ field: 'exitWeightKg', message: 'El peso tiene que ser mayor a 0 kg.' });
     expect(exitErrorField(new Error('boom'))).toBeNull();

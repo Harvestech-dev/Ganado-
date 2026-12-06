@@ -161,7 +161,7 @@ g = (costo·d / (1 − gastos) + peso · (precioHoy − precioEnDía)) / (d · p
 | Unicidad | La caravana no se repite entre animales **activos** (se puede reutilizar después de una baja). El RFID es único para siempre, ignorando espacios. Lo valida el dominio (`src/herd/domain/animal.ts`). |
 | Ficha | Datos del animal, curva de peso y tabla de pesadas (real, esperado y desvío). |
 | Corrección | Caravana, RFID, raza, sexo y origen. La fecha y el peso de ingreso no se editan: son su primera pesada. |
-| Baja | Motivo (venta, muerte o transferencia) y fecha, entre el ingreso y hoy. En una venta, el peso de salida opcional se guarda como una pesada más. El animal sale de la manga y de los indicadores, pero su historial queda en "Bajas". |
+| Baja | Motivo (venta, muerte o transferencia) y fecha, entre su última pesada y hoy. En una venta, el peso de salida opcional se guarda como su última pesada. El animal sale de la manga y de los indicadores, pero su historial queda en "Bajas". |
 | Eliminar | Solo para errores de carga: un animal activo sin ninguna pesada aparte de la de ingreso. Borra el animal y su pesada de ingreso. |
 
 Los casos de uso están en `src/herd/application/` (`register-animal`, `update-animal`, `register-animal-exit`, `delete-animal`).

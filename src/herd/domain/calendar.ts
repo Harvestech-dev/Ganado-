@@ -10,6 +10,10 @@ export const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getM
  */
 export const momentOn = (day: Date, now: Date) => (startOfDay(day).getTime() === startOfDay(now).getTime() ? now : startOfDay(day));
 
+/** Like `momentOn`, but a past day gives its last moment, so the weighing closes that day (an exit weight, for instance). */
+export const closingMomentOn = (day: Date, now: Date) =>
+  startOfDay(day).getTime() === startOfDay(now).getTime() ? now : new Date(startOfDay(day).getTime() + DAY_MS - 1);
+
 /** Whole calendar days between two dates; rounding absorbs daylight-saving shifts. */
 export const calendarDaysBetween = (from: Date, to: Date) =>
   Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);

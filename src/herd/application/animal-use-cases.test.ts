@@ -7,11 +7,11 @@ import { AnimalNotFoundError, LotNotFoundError } from './lookups';
 import { registerAnimal } from './register-animal';
 import { registerAnimalExit } from './register-animal-exit';
 import { registerWeighing } from './register-weighing';
-import { createTestDeps, NOW } from './test-support';
+import { createTestDeps, NOW, testSnapshot } from './test-support';
 import { updateAnimal } from './update-animal';
 
-const setup = () => {
-  const deps = createTestDeps();
+const setup = (snapshot = testSnapshot()) => {
+  const deps = createTestDeps(snapshot);
   return {
     store: deps,
     overview: () => getLotOverview(deps)({ lotId: 'lot-1' }),
@@ -128,6 +128,27 @@ describe('registerAnimalExit', () => {
       [22, 320],
       [2, 331],
     ]);
+  });
+
+  it('rejects an exit dated before the last weighing, when the animal was still in the lot', async () => {
+    const app = setup();
+    const before = await counts(app);
+
+    await expect(app.exit({ animalId: 'TR-101', reason: 'sale', date: new Date(2026, 10, 21), exitWeightKg: 330 })).rejects.toThrow(
+      expect.objectContaining({ field: 'exitDate', reason: 'invalid' }),
+    );
+    expect(await counts(app)).toEqual(before);
+  });
+
+  it('counts a sale weight taken on the day of the last weighing as the last weight', async () => {
+    const chuteWeighedAt = new Date(2026, 10, 22, 10, 15);
+    const snapshot = testSnapshot();
+    const app = setup({ ...snapshot, weighings: snapshot.weighings.map((w) => (w.id === 'w1' ? { ...w, weighedAt: chuteWeighedAt } : w)) });
+
+    await app.exit({ animalId: 'TR-101', reason: 'sale', date: new Date(2026, 10, 22), exitWeightKg: 318.5 });
+
+    const [exited] = (await app.overview()).exitedAnimals;
+    expect(exited?.lastWeightKg).toBe(318.5);
   });
 
   it('rejects an exit before the entry day and a second exit', async () => {

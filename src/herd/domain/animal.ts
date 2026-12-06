@@ -108,10 +108,11 @@ export function assertEntryDate(date: Date, today: Date): void {
   if (Number.isNaN(date.getTime()) || !isDayWithin(date, today)) throw new InvalidAnimalError('entryDate', 'invalid');
 }
 
-export function exitAnimal(animal: Animal, exit: AnimalExit, context: { entryDate: Date; today: Date }): Animal {
+/** The exit day is between the animal's last weighing (it was still in the lot then) and today, both included. */
+export function exitAnimal(animal: Animal, exit: AnimalExit, context: { lastWeighedAt: Date; today: Date }): Animal {
   if (!isActive(animal)) throw new AnimalAlreadyExitedError(animal.id);
   if (!EXIT_REASONS.includes(exit.reason)) throw new InvalidAnimalError('exitReason', 'invalid');
-  if (Number.isNaN(exit.date.getTime()) || !isDayWithin(exit.date, context.today, context.entryDate)) {
+  if (Number.isNaN(exit.date.getTime()) || !isDayWithin(exit.date, context.today, context.lastWeighedAt)) {
     throw new InvalidAnimalError('exitDate', 'invalid');
   }
   return { ...animal, exit };
