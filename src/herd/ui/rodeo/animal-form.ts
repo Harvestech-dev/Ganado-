@@ -38,7 +38,7 @@ export const toFormValues = (animal: Omit<AnimalIdentity, 'id'>): AnimalFormValu
   entryWeightKg: '',
 });
 
-/** An unchosen sex becomes null: the domain rejects it and names the field. */
+/** An unchosen sex becomes null: the domain rejects it for new animals, and only accepts it for an animal whose sex is still unknown. */
 export const toDetails = (values: AnimalFormValues): AnimalDetails => ({
   tag: values.tag,
   rfid: values.rfid,

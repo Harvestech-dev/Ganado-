@@ -1,5 +1,5 @@
 import { exitAnimal, type Animal, type ExitReason } from '../domain/animal';
-import { dailyHistory, momentOn } from '../domain/calendar';
+import { closingMomentOn, dailyHistory } from '../domain/calendar';
 import { createWeighing } from '../domain/weighing';
 import { findAnimalOrThrow } from './lookups';
 import type { Clock, HerdStore, IdGenerator } from './ports';
@@ -19,13 +19,13 @@ export const registerAnimalExit =
   ({ animals, weighings, clock, newId }: Deps) =>
   async ({ animalId, reason, date, exitWeightKg }: RegisterAnimalExitCommand): Promise<Animal> => {
     const animal = await findAnimalOrThrow(animals, animalId);
-    const entry = dailyHistory(await weighings.findByAnimalIds([animalId]))[0];
-    if (!entry) throw new Error(`Animal without weighings: ${animalId}`);
+    const last = dailyHistory(await weighings.findByAnimalIds([animalId])).at(-1);
+    if (!last) throw new Error(`Animal without weighings: ${animalId}`);
     const now = clock();
 
-    const exited = exitAnimal(animal, { reason, date }, { entryDate: entry.weighedAt, today: now });
+    const exited = exitAnimal(animal, { reason, date }, { lastWeighedAt: last.weighedAt, today: now });
     const exitWeighing =
-      exitWeightKg === undefined ? null : createWeighing({ id: newId(), animalId, weightKg: exitWeightKg, weighedAt: momentOn(date, now) });
+      exitWeightKg === undefined ? null : createWeighing({ id: newId(), animalId, weightKg: exitWeightKg, weighedAt: closingMomentOn(date, now) });
 
     if (exitWeighing) await weighings.add(exitWeighing);
     await animals.save(exited);

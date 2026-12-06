@@ -30,11 +30,11 @@ export const getLotOverview =
     const target = lot.targetDailyGainKg;
     const today = clock();
 
-    const assess = (animal: Animal) => assessPerformance(history.get(animal.id) ?? [], target);
-    const active = herd.filter(isActive).map((animal) => {
+    const withHistory = <A extends Animal>(animal: A) => {
       const animalWeighings = history.get(animal.id) ?? [];
-      return { animal, animalWeighings, performance: assess(animal) };
-    });
+      return { animal, animalWeighings, performance: assessPerformance(animalWeighings, target) };
+    };
+    const active = herd.filter(isActive).map(withHistory);
 
     return {
       lot,
@@ -45,7 +45,10 @@ export const getLotOverview =
           deletable: canDelete(animal, animalWeighings),
         }),
       ),
-      exitedAnimals: herd.filter(hasExited).map((animal) => toExitedAnimalOverview(animal, assess(animal))),
+      exitedAnimals: herd
+        .filter(hasExited)
+        .map(withHistory)
+        .map(({ animal, animalWeighings, performance }) => toExitedAnimalOverview(animal, performance, weightCurve([animalWeighings], target))),
       summary: summarizeLot(active.map(({ performance }) => performance), target),
       weightCurve: weightCurve(active.map(({ animalWeighings }) => animalWeighings), target),
     };

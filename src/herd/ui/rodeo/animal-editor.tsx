@@ -33,7 +33,7 @@ export function AnimalEditor({ mode, initial, onSubmit, onCancel }: AnimalEditor
       <TextField {...field('rfid')} label="RFID (opcional)" help="Caravana electrónica: 15 dígitos." inputMode="numeric" autoComplete="off" />
       <ChoiceField
         id="animal-sex"
-        legend="Sexo"
+        legend={mode === 'edit' && initial.sex === '' ? 'Sexo (opcional: hoy figura sin dato)' : 'Sexo'}
         options={SEX_OPTIONS}
         value={form.values.sex}
         onChange={(sex) => form.set('sex', sex)}

@@ -8,6 +8,7 @@ import { AnimalList } from './animal-list';
 import { AnimalRecord } from './animal-record';
 import { emptyExitForm, toExitCommand, type ExitFormValues } from './exit-form';
 import { ExitEditor } from './exit-editor';
+import { ExitedAnimalRecord } from './exited-animal-record';
 
 interface RodeoViewProps {
   overview: LotOverview;
@@ -37,6 +38,7 @@ export function RodeoView({ overview, actions }: RodeoViewProps) {
   };
 
   const animal = 'animalId' in screen ? overview.animals.find((a) => a.id === screen.animalId) : undefined;
+  const exited = 'animalId' in screen ? overview.exitedAnimals.find((a) => a.id === screen.animalId) : undefined;
 
   if (screen.kind === 'register') {
     const register = async (values: AnimalFormValues) => {
@@ -74,6 +76,10 @@ export function RodeoView({ overview, actions }: RodeoViewProps) {
         <ExitEditor initial={emptyExitForm(new Date())} onSubmit={exit} onCancel={() => setScreen({ kind: 'record', animalId: animal.id })} />
       </Form>
     );
+  }
+
+  if (exited && screen.kind === 'record') {
+    return <ExitedAnimalRecord animal={exited} onBack={() => setScreen({ kind: 'list' })} />;
   }
 
   if (animal && screen.kind === 'record') {

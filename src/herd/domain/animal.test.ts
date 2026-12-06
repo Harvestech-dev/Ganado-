@@ -77,6 +77,15 @@ describe('changeAnimalDetails', () => {
     });
   });
 
+  it('lets an animal loaded before sex was recorded keep it unknown, but never clears a known sex', () => {
+    const unknown = animal({ sex: null });
+
+    expect(changeAnimalDetails(unknown, { tag: '105', sex: null }, [unknown])).toEqual({ id: 'a1', lotId: 'lot-1', tag: '105', sex: null });
+    expect(() => changeAnimalDetails(animal(), { tag: '101', sex: null }, [animal()])).toThrow(
+      expect.objectContaining({ field: 'sex', reason: 'invalid' }),
+    );
+  });
+
   it('checks uniqueness against the other animals only', () => {
     const current = animal();
     const other = animal({ id: 'a2', tag: '102' });
@@ -89,18 +98,18 @@ describe('changeAnimalDetails', () => {
 });
 
 describe('exitAnimal', () => {
-  const entryDate = new Date(2026, 9, 20);
+  const lastWeighedAt = new Date(2026, 9, 20);
 
   it('records the reason and the date, and the animal is no longer active', () => {
-    const exited = exitAnimal(animal(), { reason: 'sale', date: new Date(2026, 11, 5) }, { entryDate, today: TODAY });
+    const exited = exitAnimal(animal(), { reason: 'sale', date: new Date(2026, 11, 5) }, { lastWeighedAt, today: TODAY });
 
     expect(exited.exit).toEqual({ reason: 'sale', date: new Date(2026, 11, 5) });
     expect(isActive(exited)).toBe(false);
     expect(isActive(animal())).toBe(true);
   });
 
-  it('accepts the entry day and today, and rejects dates outside them', () => {
-    const exit = (date: Date) => () => exitAnimal(animal(), { reason: 'death', date }, { entryDate, today: TODAY });
+  it('accepts the day of the last weighing and today, and rejects dates outside them', () => {
+    const exit = (date: Date) => () => exitAnimal(animal(), { reason: 'death', date }, { lastWeighedAt, today: TODAY });
 
     expect(exit(new Date(2026, 9, 20))).not.toThrow();
     expect(exit(new Date(2026, 11, 5, 23))).not.toThrow();
@@ -109,14 +118,14 @@ describe('exitAnimal', () => {
   });
 
   it('requires a known reason', () => {
-    const exit = () => exitAnimal(animal(), { reason: '' as never, date: TODAY }, { entryDate, today: TODAY });
+    const exit = () => exitAnimal(animal(), { reason: '' as never, date: TODAY }, { lastWeighedAt, today: TODAY });
     expect(exit).toThrow(expect.objectContaining({ field: 'exitReason', reason: 'invalid' }));
   });
 
   it('cannot exit twice', () => {
     const exited = animal({ exit: { reason: 'transfer', date: new Date(2026, 11, 1) } });
 
-    expect(() => exitAnimal(exited, { reason: 'sale', date: TODAY }, { entryDate, today: TODAY })).toThrow(AnimalAlreadyExitedError);
+    expect(() => exitAnimal(exited, { reason: 'sale', date: TODAY }, { lastWeighedAt, today: TODAY })).toThrow(AnimalAlreadyExitedError);
   });
 });
 

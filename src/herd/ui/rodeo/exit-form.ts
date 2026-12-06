@@ -31,7 +31,7 @@ export function exitErrorField(error: unknown): { field: ExitFormField; message:
   if (error instanceof InvalidWeightError) return { field: 'exitWeightKg', message: INVALID_WEIGHT_MESSAGE };
   if (error instanceof InvalidAnimalError && error.field === 'exitReason') return { field: 'reason', message: 'Elegí el motivo de la baja.' };
   if (error instanceof InvalidAnimalError && error.field === 'exitDate') {
-    return { field: 'date', message: 'La fecha tiene que estar entre el ingreso y hoy.' };
+    return { field: 'date', message: 'La fecha no puede ser anterior a su última pesada ni posterior a hoy.' };
   }
   return null;
 }

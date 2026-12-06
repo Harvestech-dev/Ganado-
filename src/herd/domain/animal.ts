@@ -60,12 +60,13 @@ export const isActive = (animal: Animal) => animal.exit === undefined;
 const rfidDigits = (rfid: string) => rfid.replace(/\s/g, '');
 const optional = (text: string | undefined) => (text?.trim() ? text.trim() : undefined);
 
-function normalizeDetails(input: AnimalDetails): AnimalDetails {
+/** `sexMayStayUnknown`: only an animal loaded before sex was recorded may keep it unknown; new animals must have it. */
+function normalizeDetails(input: AnimalDetails, sexMayStayUnknown = false): AnimalDetails {
   const tag = input.tag.trim();
   const rfid = optional(input.rfid);
   if (!tag || tag.length > MAX_TAG_LENGTH) throw new InvalidAnimalError('tag', 'invalid');
   if (rfid !== undefined && !RFID_DIGITS.test(rfidDigits(rfid))) throw new InvalidAnimalError('rfid', 'invalid');
-  if (input.sex === null) throw new InvalidAnimalError('sex', 'invalid');
+  if (input.sex === null && !sexMayStayUnknown) throw new InvalidAnimalError('sex', 'invalid');
 
   const breed = optional(input.breed);
   const origin = optional(input.origin);
@@ -88,7 +89,7 @@ export function createAnimal(input: { id: string; lotId: string; details: Animal
 
 /** `herd` may include the animal itself: it is never compared with itself. */
 export function changeAnimalDetails(animal: Animal, input: AnimalDetails, herd: readonly Animal[]): Animal {
-  const details = normalizeDetails(input);
+  const details = normalizeDetails(input, animal.sex === null);
   assertUnique(
     details,
     herd.filter((other) => other.id !== animal.id),
@@ -107,10 +108,11 @@ export function assertEntryDate(date: Date, today: Date): void {
   if (Number.isNaN(date.getTime()) || !isDayWithin(date, today)) throw new InvalidAnimalError('entryDate', 'invalid');
 }
 
-export function exitAnimal(animal: Animal, exit: AnimalExit, context: { entryDate: Date; today: Date }): Animal {
+/** The exit day is between the animal's last weighing (it was still in the lot then) and today, both included. */
+export function exitAnimal(animal: Animal, exit: AnimalExit, context: { lastWeighedAt: Date; today: Date }): Animal {
   if (!isActive(animal)) throw new AnimalAlreadyExitedError(animal.id);
   if (!EXIT_REASONS.includes(exit.reason)) throw new InvalidAnimalError('exitReason', 'invalid');
-  if (Number.isNaN(exit.date.getTime()) || !isDayWithin(exit.date, context.today, context.entryDate)) {
+  if (Number.isNaN(exit.date.getTime()) || !isDayWithin(exit.date, context.today, context.lastWeighedAt)) {
     throw new InvalidAnimalError('exitDate', 'invalid');
   }
   return { ...animal, exit };
