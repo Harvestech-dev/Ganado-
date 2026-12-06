@@ -13,7 +13,7 @@ export interface DeleteAnimalCommand {
   readonly animalId: string;
 }
 
-/** Removes a loading mistake: an active animal weighed only on its entry day. */
+/** Removes a loading mistake: an active animal with no weighing besides its entry one. */
 export const deleteAnimal =
   ({ animals, weighings }: Pick<HerdStore, 'animals' | 'weighings'>) =>
   async ({ animalId }: DeleteAnimalCommand): Promise<void> => {

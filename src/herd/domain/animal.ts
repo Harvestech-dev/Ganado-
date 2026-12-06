@@ -1,4 +1,4 @@
-import { dailyHistory, startOfDay } from './calendar';
+import { startOfDay } from './calendar';
 import type { Weighing } from './weighing';
 
 export type AnimalSex = 'male' | 'female';
@@ -116,5 +116,5 @@ export function exitAnimal(animal: Animal, exit: AnimalExit, context: { entryDat
   return { ...animal, exit };
 }
 
-/** Real deletion is only for loading mistakes: an active animal weighed on a single day (its entry). */
-export const canDelete = (animal: Animal, weighings: readonly Weighing[]) => isActive(animal) && dailyHistory(weighings).length <= 1;
+/** Real deletion is only for loading mistakes: an active animal with no weighing besides its entry one. */
+export const canDelete = (animal: Animal, weighings: readonly Weighing[]) => isActive(animal) && weighings.length <= 1;

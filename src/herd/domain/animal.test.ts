@@ -123,12 +123,12 @@ describe('exitAnimal', () => {
 describe('canDelete', () => {
   const weighing = (id: string, weighedAt: Date): Weighing => ({ id, animalId: 'a1', weightKg: 300, weighedAt });
 
-  it('allows deleting an active animal with only its entry weighing (a same-day correction included)', () => {
+  it('allows deleting an active animal with only its entry weighing', () => {
     expect(canDelete(animal(), [weighing('w1', new Date(2026, 11, 5, 8))])).toBe(true);
-    expect(canDelete(animal(), [weighing('w1', new Date(2026, 11, 5, 8)), weighing('w2', new Date(2026, 11, 5, 9))])).toBe(true);
   });
 
-  it('refuses once the animal has a later weighing or has exited', () => {
+  it('refuses once the animal has any other weighing, even the same day, or has exited', () => {
+    expect(canDelete(animal(), [weighing('w1', new Date(2026, 11, 5, 8)), weighing('w2', new Date(2026, 11, 5, 9))])).toBe(false);
     expect(canDelete(animal(), [weighing('w1', new Date(2026, 10, 5)), weighing('w2', new Date(2026, 11, 5))])).toBe(false);
     expect(canDelete(animal({ exit: { reason: 'sale', date: TODAY } }), [weighing('w1', new Date(2026, 10, 5))])).toBe(false);
   });

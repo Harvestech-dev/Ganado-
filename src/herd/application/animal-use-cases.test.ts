@@ -144,6 +144,17 @@ describe('deleteAnimal', () => {
     expect(await counts(app)).toEqual(before);
   });
 
+  it('refuses once the animal was weighed at the chute, even on its entry day, and keeps both weighings', async () => {
+    const app = setup();
+    await app.register({ ...newcomer, entryDate: NOW });
+    await app.weigh({ animalId: 'new-1', weightKg: 281 });
+    const before = await counts(app);
+
+    await expect(app.remove({ animalId: 'new-1' })).rejects.toThrow(AnimalNotDeletableError);
+    expect(await counts(app)).toEqual(before);
+    expect((await app.overview()).animals.find((a) => a.id === 'new-1')).toMatchObject({ deletable: false });
+  });
+
   it('refuses to delete an animal with history, which is exited instead', async () => {
     const app = setup();
 

@@ -162,7 +162,7 @@ g = (costo·d / (1 − gastos) + peso · (precioHoy − precioEnDía)) / (d · p
 | Ficha | Datos del animal, curva de peso y tabla de pesadas (real, esperado y desvío). |
 | Corrección | Caravana, RFID, raza, sexo y origen. La fecha y el peso de ingreso no se editan: son su primera pesada. |
 | Baja | Motivo (venta, muerte o transferencia) y fecha, entre el ingreso y hoy. En una venta, el peso de salida opcional se guarda como una pesada más. El animal sale de la manga y de los indicadores, pero su historial queda en "Bajas". |
-| Eliminar | Solo para errores de carga: un animal activo pesado únicamente el día de su ingreso. Borra el animal y su pesada de ingreso. |
+| Eliminar | Solo para errores de carga: un animal activo sin ninguna pesada aparte de la de ingreso. Borra el animal y su pesada de ingreso. |
 
 Los casos de uso están en `src/herd/application/` (`register-animal`, `update-animal`, `register-animal-exit`, `delete-animal`).
 
