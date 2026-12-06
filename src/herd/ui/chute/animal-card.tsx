@@ -1,5 +1,6 @@
 import type { AnimalOverview } from '../../application/animal-overview';
 import { formatGain, formatWeight } from '../../../shared/ui/format';
+import { formatDate } from '../../../shared/ui/date';
 import { roundToHalfKg } from './weight-input';
 import { StatusBadge } from '../status-badge';
 
@@ -29,7 +30,7 @@ export function AnimalCard({ animal }: { animal: AnimalOverview }) {
         <MetricTile
           label="Último peso"
           value={formatWeight(animal.currentWeightKg)}
-          caption={animal.lastWeighedAt.toLocaleDateString('es-AR')}
+          caption={formatDate(animal.lastWeighedAt)}
         />
         <MetricTile label="Esperado hoy" value={formatWeight(roundToHalfKg(animal.projectedWeightTodayKg))} caption="Según meta del lote" />
         <MetricTile label="GDP último período" value={formatGain(animal.dailyGainKg)} />

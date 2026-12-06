@@ -20,7 +20,7 @@ Objective: create, read, edit and remove animals of the lot without losing their
 | T1 | S1, S2, S4, S5, S6 | inline | done | RED: 14 failing (createAnimal is not a function) → GREEN: animal.test.ts 15 passed; suite 112 passed |
 | T2 | S1, S3–S6 | inline | done | RED: missing modules → GREEN: animal-use-cases.test.ts 13 passed; suite 125 passed. Also: exited animals cannot be weighed (S5 'leaves the chute'). |
 | T3 | S1, S6, S7 | inline | done | RED: v3 migration test failing → GREEN: contract (findAll, add/save/remove, removeByAnimal) on in-memory + Dexie, v3 sex→null; suite 132 passed. Seed animals are male (novillitos). |
-| T4 | S1, S3, S8 | inline | pending | Rodeo tab: list, search, alta form |
+| T4 | S1, S3, S8 | inline | done (browser check in T6) | RED: date/search/form helpers missing → GREEN 12 tests; suite 144 passed. DRY: shared TextField/ChoiceField (settings refactored), withRefresh in useHerd, formatDate. |
 | T5 | S3–S6, S8 | inline | pending | ficha: history, edit, baja, delete |
 | T6 | all | inline | pending | README, browser check |
 

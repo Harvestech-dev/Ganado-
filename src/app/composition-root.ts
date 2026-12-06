@@ -2,6 +2,10 @@ import { simulateSaleUseCase, type SaleSimulationResult, type SimulateSaleComman
 import { getLotOverview } from '../herd/application/get-lot-overview';
 import { registerWeighing } from '../herd/application/register-weighing';
 import { updateLotSettings } from '../herd/application/update-lot-settings';
+import { deleteAnimal } from '../herd/application/delete-animal';
+import { registerAnimal } from '../herd/application/register-animal';
+import { registerAnimalExit } from '../herd/application/register-animal-exit';
+import { updateAnimal } from '../herd/application/update-animal';
 import type { Lot } from '../herd/domain/lot';
 import { maxDeviationFromExpected } from '../herd/domain/weight-plausibility';
 import { createDexieHerdStore, GanadoDatabase } from '../herd/infrastructure/dexie/dexie-herd-store';
@@ -27,6 +31,10 @@ export async function createAppContainer(): Promise<AppContainer> {
       getLotOverview: getLotOverview(deps),
       registerWeighing: registerWeighing(deps),
       updateLotSettings: updateLotSettings(deps),
+      registerAnimal: registerAnimal(deps),
+      updateAnimal: updateAnimal(deps),
+      registerAnimalExit: registerAnimalExit(deps),
+      deleteAnimal: deleteAnimal(deps),
     },
     economics: { simulateSale: simulateSaleUseCase },
     lotId: PILOT_LOT_ID,

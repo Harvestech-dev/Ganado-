@@ -9,10 +9,14 @@ export class AnimalNotDeletableError extends Error {
   }
 }
 
+export interface DeleteAnimalCommand {
+  readonly animalId: string;
+}
+
 /** Removes a loading mistake: an active animal weighed only on its entry day. */
 export const deleteAnimal =
   ({ animals, weighings }: Pick<HerdStore, 'animals' | 'weighings'>) =>
-  async ({ animalId }: { animalId: string }): Promise<void> => {
+  async ({ animalId }: DeleteAnimalCommand): Promise<void> => {
     const animal = await findAnimalOrThrow(animals, animalId);
     if (!canDelete(animal, await weighings.findByAnimalIds([animalId]))) throw new AnimalNotDeletableError(animalId);
 
