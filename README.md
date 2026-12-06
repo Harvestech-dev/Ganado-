@@ -179,7 +179,7 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
 ### Almacenamiento offline
 
 - **Dónde:** IndexedDB del navegador, en la base `ganado`. El lote piloto se carga solo si la base está vacía.
-- **Todo o nada:** alta, corrección, baja y borrado corren cada uno en una transacción (`HerdStore.atomically`). Si una escritura falla, no queda nada a medias, y dos cambios no se pisan entre el control de caravana única y el guardado.
+- **Todo o nada:** la pesada en la manga, el alta, la corrección, la baja y el borrado corren cada uno en una transacción (`HerdStore.atomically`). Si una escritura falla, no queda nada a medias, y dos cambios no se pisan: por ejemplo, una pesada no se pierde si alguien borra o da de baja al animal en ese momento.
 - **Para empezar de cero:** borrar la base desde las herramientas de desarrollo del navegador (Application → IndexedDB).
 - **Cambios de esquema:** requieren una nueva `version()` con su migración en `src/herd/infrastructure/dexie/dexie-herd-store.ts`.
   - La versión 2 completa la configuración de los lotes creados con la versión 1, sin tocar los valores guardados.

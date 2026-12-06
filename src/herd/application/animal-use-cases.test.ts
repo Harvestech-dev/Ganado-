@@ -197,6 +197,22 @@ describe('deleteAnimal', () => {
   });
 });
 
+describe('chute weighing and deletion at the same time', () => {
+  it('never reports a weighing as saved and then loses it', async () => {
+    const app = setup();
+    await app.register({ ...newcomer, entryDate: NOW });
+
+    const [weighed, deleted] = await Promise.allSettled([app.weigh({ animalId: 'new-1', weightKg: 281 }), app.remove({ animalId: 'new-1' })]);
+
+    // Whichever runs first wins; the other is refused. Both succeeding would mean the weighing was lost.
+    expect([weighed.status, deleted.status].sort()).toEqual(['fulfilled', 'rejected']);
+    if (weighed.status === 'fulfilled') {
+      expect(await app.store.animals.findById('new-1')).not.toBeNull();
+      expect(await app.store.weighings.findByAnimalIds(['new-1'])).toHaveLength(2);
+    }
+  });
+});
+
 describe('two-step changes are all-or-nothing', () => {
   const failing = () => {
     const deps = createTestDeps();

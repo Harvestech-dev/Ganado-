@@ -30,21 +30,23 @@ export type PlausibilityPolicyFactory = (lot: Lot) => WeightPlausibilityPolicy;
 type Deps = HerdStore & { clock: Clock; newId: IdGenerator; plausibilityFor: PlausibilityPolicyFactory };
 
 export const registerWeighing =
-  ({ lots, animals, weighings, clock, newId, plausibilityFor }: Deps) =>
-  async ({ animalId, weightKg, confirmImplausible = false }: RegisterWeighingCommand): Promise<RegisteredWeighing> => {
-    const animal = await findAnimalOrThrow(animals, animalId);
-    if (!isActive(animal)) throw new AnimalAlreadyExitedError(animalId);
-    const lot = await findLotOrThrow(lots, animal.lotId);
+  ({ lots, animals, weighings, atomically, clock, newId, plausibilityFor }: Deps) =>
+  ({ animalId, weightKg, confirmImplausible = false }: RegisterWeighingCommand): Promise<RegisteredWeighing> =>
+    // One unit: an exit or a delete cannot slip in between checking that the animal is active and saving its weighing.
+    atomically(async () => {
+      const animal = await findAnimalOrThrow(animals, animalId);
+      if (!isActive(animal)) throw new AnimalAlreadyExitedError(animalId);
+      const lot = await findLotOrThrow(lots, animal.lotId);
 
-    const weighing = createWeighing({ id: newId(), animalId, weightKg, weighedAt: clock() });
+      const weighing = createWeighing({ id: newId(), animalId, weightKg, weighedAt: clock() });
 
-    if (!confirmImplausible) {
-      const history = await weighings.findByAnimalIds([animalId]);
-      const expectedWeightKg = referenceWeightKg(history, lot.targetDailyGainKg, weighing.weighedAt);
-      const verdict = expectedWeightKg === null ? null : plausibilityFor(lot)(weighing.weightKg, { expectedWeightKg });
-      if (verdict && !verdict.plausible) throw new ImplausibleWeightError(verdict);
-    }
+      if (!confirmImplausible) {
+        const history = await weighings.findByAnimalIds([animalId]);
+        const expectedWeightKg = referenceWeightKg(history, lot.targetDailyGainKg, weighing.weighedAt);
+        const verdict = expectedWeightKg === null ? null : plausibilityFor(lot)(weighing.weightKg, { expectedWeightKg });
+        if (verdict && !verdict.plausible) throw new ImplausibleWeightError(verdict);
+      }
 
-    await weighings.add(weighing);
-    return { tag: animal.tag, weightKg: weighing.weightKg };
-  };
+      await weighings.add(weighing);
+      return { tag: animal.tag, weightKg: weighing.weightKg };
+    });
