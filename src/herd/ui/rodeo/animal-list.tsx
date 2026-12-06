@@ -16,7 +16,7 @@ interface AnimalListProps {
 
 const ROW = 'flex min-h-16 w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left';
 
-/** Active animals with a search by tag or RFID; exited animals are listed apart, collapsed. */
+/** Active animals with a search by tag or RFID; exited animals are listed apart, collapsed. Both open their record. */
 export function AnimalList({ animals, exitedAnimals, query, onQueryChange, onSelect }: AnimalListProps) {
   const found = animals.filter((a) => matchesSearch(a, query));
   const foundExited = exitedAnimals.filter((a) => matchesSearch(a, query));
@@ -61,12 +61,14 @@ export function AnimalList({ animals, exitedAnimals, query, onQueryChange, onSel
           </summary>
           <ul className="divide-y divide-outline-soft border-t border-outline-soft">
             {foundExited.map((a) => (
-              <li key={a.id} className={`${ROW} text-ink-muted`}>
-                <span className="font-headline text-xl font-black tabular-nums text-ink">#{a.tag}</span>
-                <span className="flex-1">
-                  {exitReasonLabel(a.exit.reason)} el {formatDate(a.exit.date)}
-                </span>
-                <span className="font-headline font-bold tabular-nums">Último peso: {formatWeight(a.lastWeightKg)}</span>
+              <li key={a.id}>
+                <button type="button" onClick={() => onSelect(a.id)} className={`${ROW} text-ink-muted hover:bg-surface-low`}>
+                  <span className="font-headline text-xl font-black tabular-nums text-ink">#{a.tag}</span>
+                  <span className="flex-1">
+                    {exitReasonLabel(a.exit.reason)} el {formatDate(a.exit.date)}
+                  </span>
+                  <span className="font-headline font-bold tabular-nums">Último peso: {formatWeight(a.lastWeightKg)}</span>
+                </button>
               </li>
             ))}
           </ul>

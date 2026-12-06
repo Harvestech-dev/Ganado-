@@ -32,7 +32,10 @@ export interface AnimalOverview extends AnimalIdentity {
 
 export interface ExitedAnimalOverview extends AnimalIdentity {
   readonly exit: AnimalExit;
+  readonly entryWeightKg: number;
   readonly lastWeightKg: number;
+  /** Its history stays readable after the exit, one point per weighing day. */
+  readonly weightCurve: WeightCurvePoint[];
 }
 
 const toAnimalIdentity = (animal: Animal, performance: AnimalPerformance): AnimalIdentity => ({
@@ -66,8 +69,14 @@ export function toAnimalOverview(
   };
 }
 
-export const toExitedAnimalOverview = (animal: Animal & { exit: AnimalExit }, performance: AnimalPerformance): ExitedAnimalOverview => ({
+export const toExitedAnimalOverview = (
+  animal: Animal & { exit: AnimalExit },
+  performance: AnimalPerformance,
+  weightCurve: WeightCurvePoint[],
+): ExitedAnimalOverview => ({
   ...toAnimalIdentity(animal, performance),
   exit: animal.exit,
+  entryWeightKg: performance.entryWeightKg,
   lastWeightKg: performance.currentWeightKg,
+  weightCurve,
 });

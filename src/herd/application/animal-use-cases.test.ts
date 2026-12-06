@@ -117,6 +117,19 @@ describe('registerAnimalExit', () => {
     expect(await app.store.weighings.findByAnimalIds(['TR-101'])).toHaveLength(3);
   });
 
+  it('keeps the whole weighing history of an exited animal readable, with its entry weight', async () => {
+    const app = setup();
+    await app.exit({ animalId: 'TR-101', reason: 'sale', date: new Date(2026, 11, 2), exitWeightKg: 331 });
+
+    const [exited] = (await app.overview()).exitedAnimals;
+    expect(exited).toMatchObject({ entryWeightKg: 300 });
+    expect(exited?.weightCurve.map((p) => [p.date.getDate(), p.averageWeightKg])).toEqual([
+      [2, 300],
+      [22, 320],
+      [2, 331],
+    ]);
+  });
+
   it('rejects an exit before the entry day and a second exit', async () => {
     const app = setup();
 
