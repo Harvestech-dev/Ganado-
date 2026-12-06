@@ -26,6 +26,7 @@ GANADO$ reemplaza la planilla de papel por una aplicación que funciona en el ce
 | Pantalla | Para qué sirve |
 |----------|----------------|
 | **Modo manga** | Cargar el peso de cada animal en segundos. Muestra el peso esperado, permite ajustar de a medio kilo y avisa si un número parece un error de tipeo. Al guardar, pasa solo al siguiente animal. |
+| **Rodeo** | Ver y buscar los animales del lote (por caravana o RFID), dar de alta uno nuevo, consultar su ficha con todas sus pesadas, corregir sus datos y darlo de baja por venta, muerte o transferencia sin perder su historia. |
 | **Dashboard** | Ver el estado del lote: peso promedio, ganancia diaria, animales que necesitan atención y gráficos de evolución. |
 | **Simulador** | Comparar vender hoy contra esperar 15 o 30 días, según el engorde, el costo de alimentación y los precios. Indica qué opción deja más margen. |
 | **Configuración** | Definir los valores de cada lote: la meta de engorde diario, el costo diario de alimentación y cuánto puede desviarse un peso antes de pedir confirmación. |
@@ -152,6 +153,19 @@ g = (costo·d / (1 − gastos) + peso · (precioHoy − precioEnDía)) / (d · p
 
 - **Precios de ejemplo:** están en `src/economics/ui/presets.ts` y no son cotizaciones reales.
 
+### Rodeo (alta, ficha, edición y baja)
+
+| Operación | Regla |
+|-----------|-------|
+| Alta | Caravana, sexo y peso de ingreso son obligatorios; RFID, raza y origen o proveedor son opcionales. El peso de ingreso queda como la primera pesada, fechada el día de ingreso, así nunca existe un animal sin pesadas. |
+| Unicidad | La caravana no se repite entre animales **activos** (se puede reutilizar después de una baja). El RFID es único para siempre, ignorando espacios. Lo valida el dominio (`src/herd/domain/animal.ts`). |
+| Ficha | Datos del animal, curva de peso y tabla de pesadas (real, esperado y desvío). |
+| Corrección | Caravana, RFID, raza, sexo y origen. La fecha y el peso de ingreso no se editan: son su primera pesada. |
+| Baja | Motivo (venta, muerte o transferencia) y fecha, entre el ingreso y hoy. En una venta, el peso de salida opcional se guarda como una pesada más. El animal sale de la manga y de los indicadores, pero su historial queda en "Bajas". |
+| Eliminar | Solo para errores de carga: un animal activo pesado únicamente el día de su ingreso. Borra el animal y su pesada de ingreso. |
+
+Los casos de uso están en `src/herd/application/` (`register-animal`, `update-animal`, `register-animal-exit`, `delete-animal`).
+
 ### Configuración del lote
 
 | Valor | Por defecto | Rango válido |
@@ -167,7 +181,9 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
 - **Dónde:** IndexedDB del navegador, en la base `ganado`. El lote piloto se carga solo si la base está vacía.
 - **Para empezar de cero:** borrar la base desde las herramientas de desarrollo del navegador (Application → IndexedDB).
 - **Cambios de esquema:** requieren una nueva `version()` con su migración en `src/herd/infrastructure/dexie/dexie-herd-store.ts`.
-  - La versión 2 completa la configuración de los lotes creados con la versión 1, sin tocar los valores guardados (`dexie-migrations.test.ts`).
+  - La versión 2 completa la configuración de los lotes creados con la versión 1, sin tocar los valores guardados.
+  - La versión 3 marca como "sin dato" el sexo de los animales cargados antes de registrarlo, sin inventar valores.
+  - Ambas están cubiertas por `dexie-migrations.test.ts`.
 
 ### Convenciones
 
