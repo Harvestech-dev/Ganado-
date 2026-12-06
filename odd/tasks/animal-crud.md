@@ -1,6 +1,6 @@
 # Animal CRUD (cabezas de ganado)
 
-Objective: create, read, edit and remove animals of the lot without losing their history. Branch: none (folder is not a git repository yet, so no work-unit commits). Delivery: local. Test runner: Vitest (`npm test`).
+Objective: create, read, edit and remove animals of the lot without losing their history. Branch: `feat/animal-crud` (from `main` at 5b7bbb6, pushed to GitHub). Delivery: ask-on-risk, work-unit commits; push and PR are the user's call. Test runner: Vitest (`npm test`).
 
 ## Specs
 
@@ -18,8 +18,8 @@ Objective: create, read, edit and remove animals of the lot without losing their
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
 | T1 | S1, S2, S4, S5, S6 | inline | done | RED: 14 failing (createAnimal is not a function) → GREEN: animal.test.ts 15 passed; suite 112 passed |
-| T2 | S1, S3–S6 | inline | pending | use cases + overview excludes exited |
-| T3 | S1, S6, S7 | inline | pending | stores, Dexie v3 migration, seed, contract tests |
+| T2 | S1, S3–S6 | inline | done | RED: missing modules → GREEN: animal-use-cases.test.ts 13 passed; suite 125 passed. Also: exited animals cannot be weighed (S5 'leaves the chute'). |
+| T3 | S1, S6, S7 | inline | done | RED: v3 migration test failing → GREEN: contract (findAll, add/save/remove, removeByAnimal) on in-memory + Dexie, v3 sex→null; suite 132 passed. Seed animals are male (novillitos). |
 | T4 | S1, S3, S8 | inline | pending | Rodeo tab: list, search, alta form |
 | T5 | S3–S6, S8 | inline | pending | ficha: history, edit, baja, delete |
 | T6 | all | inline | pending | README, browser check |
@@ -31,3 +31,5 @@ Route evidence: one understood feature with sequential dependencies (T2 needs T1
 - **L1 (2026-12-05, user):** "en el documento de especificaciones téctnicas esta! Vamos a usar Node.js con PostgreSQL [...] De todas formas no quiero avanzar con eso aún... quiero que pensemos en CRUD de cabezas de ganado antes"
 - **L2 (2026-12-05, user):** "sí, vamos con eso: sexo, fecha de ingreso y origen o proveedor" — accepts the proposal (alta with entry weighing, ficha, edit, baja with reason instead of plain delete, delete only for loading mistakes, Rodeo tab).
 - **L3:** Entry date is not stored on the animal: it is the date of the entry weighing (single source of truth). Exit weight is a weighing, not a field.
+- **L4 (2026-12-05, user):** "subimos toda la carpeta a github? Este es el repo creado: https://github.com/Harvestech-dev/Ganado-.git" → "sí, subilo así". Pushed `main` (5b7bbb6, `entregables/` ignored). Feature continues on `feat/animal-crud`; T1 code is part of the initial commit.
+- **L5 (2026-12-06):** README rewritten in Spanish and pushed to `main` (b6f5fa6); feature branch rebased on it. Engram mirror pending: Engram now sees two projects (`ganado$`, `ganado-`) and needs the user to choose.

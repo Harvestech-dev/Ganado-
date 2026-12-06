@@ -11,15 +11,24 @@ export interface LotRepository {
 }
 
 export interface AnimalRepository {
-  /** Animals of the lot in chute order. */
+  /** Animals of the lot in chute order, exited ones included. */
   findByLot(lotId: string): Promise<Animal[]>;
+  /** Every animal of the establishment, to check that tags and RFIDs are unique. */
+  findAll(): Promise<Animal[]>;
   findById(id: string): Promise<Animal | null>;
+  add(animal: Animal): Promise<void>;
+  /** Replaces the stored animal with the same id. */
+  save(animal: Animal): Promise<void>;
+  /** Only for loading mistakes; animals with history are exited, never removed. */
+  remove(id: string): Promise<void>;
 }
 
 /** Append-only: weighings are never edited, so offline devices can sync them without conflicts. */
 export interface WeighingRepository {
   findByAnimalIds(animalIds: readonly string[]): Promise<Weighing[]>;
   add(weighing: Weighing): Promise<void>;
+  /** The only exception to append-only: removes the weighings of an animal deleted as a loading mistake. */
+  removeByAnimal(animalId: string): Promise<void>;
 }
 
 export interface HerdStore {

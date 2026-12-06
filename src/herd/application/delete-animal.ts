@@ -1,0 +1,22 @@
+import { canDelete } from '../domain/animal';
+import { findAnimalOrThrow } from './lookups';
+import type { HerdStore } from './ports';
+
+export class AnimalNotDeletableError extends Error {
+  constructor(animalId: string) {
+    super(`Animal has history and must be exited instead of deleted: ${animalId}`);
+    this.name = 'AnimalNotDeletableError';
+  }
+}
+
+/** Removes a loading mistake: an active animal weighed only on its entry day. */
+export const deleteAnimal =
+  ({ animals, weighings }: Pick<HerdStore, 'animals' | 'weighings'>) =>
+  async ({ animalId }: { animalId: string }): Promise<void> => {
+    const animal = await findAnimalOrThrow(animals, animalId);
+    if (!canDelete(animal, await weighings.findByAnimalIds([animalId]))) throw new AnimalNotDeletableError(animalId);
+
+    // Animal first: if the second write fails, orphan weighings are invisible.
+    await animals.remove(animalId);
+    await weighings.removeByAnimal(animalId);
+  };

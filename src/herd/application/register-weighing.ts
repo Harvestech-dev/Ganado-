@@ -1,7 +1,8 @@
+import { AnimalAlreadyExitedError, isActive } from '../domain/animal';
 import type { Lot } from '../domain/lot';
 import { referenceWeightKg, type PlausibilityVerdict, type WeightPlausibilityPolicy } from '../domain/weight-plausibility';
 import { createWeighing } from '../domain/weighing';
-import { LotNotFoundError } from './get-lot-overview';
+import { findAnimalOrThrow, findLotOrThrow } from './lookups';
 import type { Clock, HerdStore, IdGenerator } from './ports';
 
 export interface RegisterWeighingCommand {
@@ -14,13 +15,6 @@ export interface RegisterWeighingCommand {
 export interface RegisteredWeighing {
   readonly tag: string;
   readonly weightKg: number;
-}
-
-export class AnimalNotFoundError extends Error {
-  constructor(animalId: string) {
-    super(`Animal not found: ${animalId}`);
-    this.name = 'AnimalNotFoundError';
-  }
 }
 
 export class ImplausibleWeightError extends Error {
@@ -38,10 +32,9 @@ type Deps = HerdStore & { clock: Clock; newId: IdGenerator; plausibilityFor: Pla
 export const registerWeighing =
   ({ lots, animals, weighings, clock, newId, plausibilityFor }: Deps) =>
   async ({ animalId, weightKg, confirmImplausible = false }: RegisterWeighingCommand): Promise<RegisteredWeighing> => {
-    const animal = await animals.findById(animalId);
-    if (!animal) throw new AnimalNotFoundError(animalId);
-    const lot = await lots.findById(animal.lotId);
-    if (!lot) throw new LotNotFoundError(animal.lotId);
+    const animal = await findAnimalOrThrow(animals, animalId);
+    if (!isActive(animal)) throw new AnimalAlreadyExitedError(animalId);
+    const lot = await findLotOrThrow(lots, animal.lotId);
 
     const weighing = createWeighing({ id: newId(), animalId, weightKg, weighedAt: clock() });
 
