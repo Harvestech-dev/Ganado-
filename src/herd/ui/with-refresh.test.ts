@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { withRefresh } from './with-refresh';
+import { tryRefresh, withRefresh } from './with-refresh';
 
 describe('withRefresh', () => {
   it('reports a saved change as saved when only the reload fails, and says the screen is out of date', async () => {
@@ -37,6 +37,23 @@ describe('withRefresh', () => {
 
     await expect(withRefresh(refresh, onRefreshFailed)(() => Promise.reject(refusal))({})).rejects.toBe(refusal);
     expect(refresh).not.toHaveBeenCalled();
+    expect(onRefreshFailed).not.toHaveBeenCalled();
+  });
+});
+
+describe('tryRefresh', () => {
+  it('reports a failed load instead of leaving it unhandled, so the screen can offer to retry', async () => {
+    const loadError = new Error('lot read failed');
+    const onRefreshFailed = vi.fn();
+
+    await expect(tryRefresh(() => Promise.reject(loadError), onRefreshFailed)).resolves.toBeUndefined();
+    expect(onRefreshFailed).toHaveBeenCalledWith(loadError);
+  });
+
+  it('reports nothing when the load succeeds', async () => {
+    const onRefreshFailed = vi.fn();
+
+    await tryRefresh(async () => undefined, onRefreshFailed);
     expect(onRefreshFailed).not.toHaveBeenCalled();
   });
 });
