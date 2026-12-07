@@ -73,7 +73,9 @@ GANADO$ reemplaza la planilla de papel por una aplicación que funciona en el ce
 
 ### Inicio rápido
 
-Requisitos: Node.js 20.19 o superior (o 22.12+), como pide Vite.
+Requisitos de Node.js:
+- para levantar y compilar la aplicación, 20.19 o superior (o 22.12+), como pide Vite;
+- para correr los tests, 22.22.2+ o 24.15+, como pide jsdom. Con versiones anteriores, `npm install` muestra un aviso de motor (`EBADENGINE`).
 
 ```bash
 npm install
