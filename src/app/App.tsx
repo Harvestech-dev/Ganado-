@@ -22,7 +22,7 @@ export function App({ container }: { container: AppContainer }) {
     {
       id: 'dashboard',
       label: 'Dashboard',
-      badge: overview ? `${overview.summary.attentionCount} alertas` : undefined,
+      alerts: overview?.summary.attentionCount,
     },
     { id: 'simulator', label: 'Simulador' },
     { id: 'settings', label: 'Configuración' },

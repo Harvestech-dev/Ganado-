@@ -74,8 +74,8 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
         </div>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-4 sm:p-6">
           <p aria-live="polite" className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Animal {index + 1} de {animals.length} en manga
             <span className="sr-only">, caravana #{animal.tag}</span>

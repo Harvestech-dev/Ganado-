@@ -19,7 +19,7 @@ function MetricTile({ label, value, caption }: { label: string; value: string; c
 export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?: Ref<HTMLParagraphElement> }) {
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-control border border-l-[6px] border-outline-soft border-l-primary bg-surface-low p-6">
+      <div className="space-y-2 rounded-control border border-l-[6px] border-outline-soft border-l-primary bg-surface-low p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</span>
           <StatusBadge status={animal.status} />

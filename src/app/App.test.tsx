@@ -80,6 +80,21 @@ describe('App', () => {
     expect(toggle).toHaveAccessibleDescription('Configuración');
   });
 
+  it('shows the alert count on the mobile menu bar, as a shortcut to the dashboard', async () => {
+    const user = userEvent.setup();
+    const container = pilotContainer();
+    const { summary } = await container.herd.getLotOverview({ lotId: container.lotId });
+    render(<App container={container} />);
+    await screen.findByText(lotHeader);
+    const shortcut = screen.getByRole('button', { name: `Dashboard: ${summary.attentionCount} alertas` });
+
+    await user.click(shortcut);
+
+    expect(screen.getByRole('heading', { name: 'Resumen productivo del lote' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Menú' })).toHaveAccessibleDescription('Dashboard');
+    expect(screen.queryByRole('button', { name: /^Dashboard: / })).not.toBeInTheDocument();
+  });
+
   it('says when the lot cannot be opened, and opens it on retry', async () => {
     const user = userEvent.setup();
     const { container, getLotOverview } = withSpiedLoad(pilotContainer());
