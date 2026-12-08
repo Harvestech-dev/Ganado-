@@ -6,6 +6,7 @@ import { deleteAnimal } from '../herd/application/delete-animal';
 import { registerAnimal } from '../herd/application/register-animal';
 import { registerAnimalExit } from '../herd/application/register-animal-exit';
 import { updateAnimal } from '../herd/application/update-animal';
+import type { HerdStore } from '../herd/application/ports';
 import type { Lot } from '../herd/domain/lot';
 import { maxDeviationFromExpected } from '../herd/domain/weight-plausibility';
 import { createDexieHerdStore, GanadoDatabase } from '../herd/infrastructure/dexie/dexie-herd-store';
@@ -22,6 +23,11 @@ export interface AppContainer {
 export async function createAppContainer(): Promise<AppContainer> {
   const clock = () => new Date();
   const store = await createDexieHerdStore(new GanadoDatabase(), createPilotSeed(clock()));
+  return assembleAppContainer(store, clock);
+}
+
+/** Wires the use cases onto a store; component tests use it with the in-memory store. */
+export function assembleAppContainer(store: HerdStore, clock: () => Date): AppContainer {
   // Swap the weight plausibility strategy here (e.g. a fixed kg range) without touching the chute or the use case.
   const plausibilityFor = (lot: Lot) => maxDeviationFromExpected(lot.maxWeightDeviation);
   const deps = { ...store, clock, newId: () => crypto.randomUUID(), plausibilityFor };

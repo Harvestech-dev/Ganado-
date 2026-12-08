@@ -73,12 +73,14 @@ GANADO$ reemplaza la planilla de papel por una aplicación que funciona en el ce
 
 ### Inicio rápido
 
-Requisitos: Node.js 20.19 o superior (o 22.12+), como pide Vite.
+Requisitos de Node.js:
+- para levantar y compilar la aplicación, 20.19 o superior (o 22.12+), como pide Vite;
+- para correr los tests, 22.22.2+ o 24.15+, como pide jsdom. Con versiones anteriores, `npm install` muestra un aviso de motor (`EBADENGINE`).
 
 ```bash
 npm install
 npm run dev     # levanta la aplicación en http://localhost:5173
-npm test        # tests unitarios (Vitest)
+npm test        # tests unitarios y de pantalla (Vitest)
 npm run build   # chequeo de tipos + build de producción
 ```
 
@@ -91,7 +93,7 @@ La primera vez, la aplicación carga un lote piloto de 30 animales de ejemplo.
 | UI | React 19, TypeScript, Tailwind CSS 4, Recharts |
 | Build | Vite |
 | Persistencia local (offline) | Dexie sobre IndexedDB |
-| Tests | Vitest, fake-indexeddb |
+| Tests | Vitest, fake-indexeddb, Testing Library + jsdom (pantallas) |
 | Backend (previsto, no iniciado) | Node.js + TypeScript (NestJS o Fastify), PostgreSQL 16+, Prisma o Drizzle, Redis — ver `docs/ganado-mvp-especificacion-tecnica.md` |
 
 ### Arquitectura
@@ -189,6 +191,9 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
 ### Convenciones
 
 - **Tests primero:** se escribe el test, se lo ve fallar y recién después se implementa.
+- **Tests de pantalla:** archivos `*.test.tsx` que empiezan con `// @vitest-environment jsdom`.
+  - Arman la app con `assembleAppContainer` sobre el almacén en memoria, como en `src/app/App.test.tsx`.
+  - Buscan los elementos por rol y nombre accesible, igual que un lector de pantalla.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…), en ramas por feature.
 - **Principios:** SOLID, KISS y DRY.
 - **Accesibilidad para uso al aire libre:**
