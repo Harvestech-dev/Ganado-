@@ -4,15 +4,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
+/** Whether two moments fall on the same calendar day. */
+export const isSameDay = (a: Date, b: Date) => startOfDay(a).getTime() === startOfDay(b).getTime();
+
 /**
  * When to date a weighing taken on `day`: now if it is today (so it orders after earlier weighings of the day),
  * otherwise the start of that day.
  */
-export const momentOn = (day: Date, now: Date) => (startOfDay(day).getTime() === startOfDay(now).getTime() ? now : startOfDay(day));
+export const momentOn = (day: Date, now: Date) => (isSameDay(day, now) ? now : startOfDay(day));
 
 /** Like `momentOn`, but a past day gives its last moment, so the weighing closes that day (an exit weight, for instance). */
 export const closingMomentOn = (day: Date, now: Date) =>
-  startOfDay(day).getTime() === startOfDay(now).getTime() ? now : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999);
+  isSameDay(day, now) ? now : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999);
 
 /** Whole calendar days between two dates; rounding absorbs daylight-saving shifts. */
 export const calendarDaysBetween = (from: Date, to: Date) =>

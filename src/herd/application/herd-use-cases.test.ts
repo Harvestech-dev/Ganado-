@@ -5,7 +5,7 @@ import { InvalidLotSettingsError } from '../domain/lot';
 import { AnimalNotFoundError, LotNotFoundError } from './lookups';
 import { ImplausibleWeightError, registerWeighing } from './register-weighing';
 import { updateLotSettings } from './update-lot-settings';
-import { createTestDeps, NOW } from './test-support';
+import { createTestDeps, NOW, testSnapshot } from './test-support';
 
 const setup = () => {
   const deps = createTestDeps();
@@ -44,6 +44,25 @@ describe('getLotOverview', () => {
     ];
     expect(result.weightCurve).toEqual(expected);
     expect(result.animals[0].weightCurve).toEqual(expected);
+  });
+
+  it('says whether each animal was already weighed today, by calendar day', async () => {
+    const { overview, register } = setup();
+    expect((await overview({ lotId: 'lot-1' })).animals[0].weighedToday).toBe(false);
+
+    await register({ animalId: 'TR-101', weightKg: 330 });
+
+    expect((await overview({ lotId: 'lot-1' })).animals[0].weighedToday).toBe(true);
+  });
+
+  it('counts a weighing late the day before as not weighed today', async () => {
+    const lateYesterday = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 1, 23, 59);
+    const snapshot = testSnapshot();
+    const deps = createTestDeps({ ...snapshot, weighings: [...snapshot.weighings, { id: 'w2', animalId: 'TR-101', weightKg: 329, weighedAt: lateYesterday }] });
+
+    const result = await getLotOverview(deps)({ lotId: 'lot-1' });
+
+    expect(result.animals[0].weighedToday).toBe(false);
   });
 });
 

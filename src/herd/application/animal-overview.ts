@@ -1,4 +1,5 @@
 import type { Animal, AnimalExit, AnimalSex } from '../domain/animal';
+import { isSameDay } from '../domain/calendar';
 import { projectWeightKg, type AnimalPerformance, type PerformanceStatus } from '../domain/performance';
 import type { WeightCurvePoint } from '../domain/weight-curve';
 
@@ -23,6 +24,8 @@ export interface AnimalOverview extends AnimalIdentity {
   readonly projectedWeightTodayKg: number;
   readonly dailyGainKg: number | null;
   readonly lastWeighedAt: Date;
+  /** Already through the chute today: the operator works through the ones still pending. */
+  readonly weighedToday: boolean;
   readonly status: PerformanceStatus;
   /** One point per weighing day: also the weighing history shown in the animal's record. */
   readonly weightCurve: WeightCurvePoint[];
@@ -63,6 +66,7 @@ export function toAnimalOverview(
     projectedWeightTodayKg: projectWeightKg(performance, context.targetDailyGainKg, context.today),
     dailyGainKg: performance.periodDailyGainKg,
     lastWeighedAt: performance.lastWeighedAt,
+    weighedToday: isSameDay(performance.lastWeighedAt, context.today),
     status: performance.status,
     weightCurve,
     deletable: context.deletable,

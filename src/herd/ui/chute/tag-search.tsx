@@ -1,6 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { AnimalOverview } from '../../application/animal-overview';
 import { findByTag, normalizeTagQuery } from './find-by-tag';
+import { TagChoices } from './tag-choices';
 
 const MAX_SHOWN = 6;
 
@@ -59,22 +60,7 @@ export function TagSearch({ animals, onPick }: TagSearchProps) {
       <p id={statusId} role="status" className="text-sm font-semibold text-ink-muted empty:hidden">
         {wanted && describeMatches(query.trim(), matches.length, shown.length)}
       </p>
-      {shown.length > 0 && (
-        <ul aria-label="Caravanas encontradas" className="grid grid-cols-2 gap-2">
-          {shown.map((animal) => (
-            <li key={animal.id}>
-              <button
-                type="button"
-                onClick={() => pick(animal)}
-                className="flex min-h-14 w-full flex-col items-start justify-center rounded-control border-2 border-primary bg-primary-soft px-4 py-2 text-left text-primary-ink hover:bg-surface-low"
-              >
-                <span className="font-headline text-xl font-extrabold tabular-nums">#{animal.tag}</span>
-                {animal.breed && <span className="text-xs font-semibold"> {animal.breed}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {shown.length > 0 && <TagChoices label="Caravanas encontradas" animals={shown} onPick={pick} />}
     </div>
   );
 }

@@ -5,7 +5,9 @@ import type { AnimalOverview } from '../../application/animal-overview';
 import { ImplausibleWeightError, type RegisteredWeighing, type RegisterWeighingCommand } from '../../application/register-weighing';
 import { formatWeight } from '../../../shared/ui/format';
 import { AnimalCard } from './animal-card';
+import { DayProgress } from './day-progress';
 import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
+import { nextPendingIndex } from './pending-weighings';
 import { TagSearch } from './tag-search';
 import { nudge, pressKey, suggest, toKg, type Key, type WeightInput } from './weight-input';
 import { WeightKeypad } from './weight-keypad';
@@ -25,8 +27,13 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   // A flagged weight waiting for the operator. It only applies while the same animal and value are on screen.
   const [flagged, setFlagged] = useState<{ animalId: string; text: string; verdict: PlausibilityVerdict } | null>(null);
-  // The tag on the card, focused after a search jump so the operator (and a screen reader) lands on the animal.
+  // The tag on the card, focused after a jump so the operator (and a screen reader) lands on the animal.
   const tagOnCard = useRef<HTMLParagraphElement>(null);
+
+  const jumpTo = (picked: AnimalOverview) => {
+    setIndex(animals.indexOf(picked));
+    tagOnCard.current?.focus();
+  };
 
   useEffect(() => {
     if (!notice) return;
@@ -48,7 +55,8 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
       setFlagged(null);
       setNotice({ kind: 'success', text: `Caravana #${saved.tag} registrada: ${formatWeight(saved.weightKg)}` });
       setEntry(null);
-      setIndex((prev) => Math.min(prev + 1, animals.length - 1));
+      // On to the next animal still to weigh today; with none left, stay on this one.
+      setIndex((prev) => nextPendingIndex(animals, prev) ?? prev);
     } catch (error) {
       if (error instanceof ImplausibleWeightError) {
         setFlagged({ animalId: animal.id, text: input.text, verdict: error.verdict });
@@ -76,6 +84,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-4 sm:p-6">
+          <DayProgress animals={animals} onPick={jumpTo} />
           <p aria-live="polite" className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Animal {index + 1} de {animals.length} en manga
             <span className="sr-only">, caravana #{animal.tag}</span>
@@ -83,13 +92,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
           {/* Phones: the search on its own row, Anterior and Siguiente below it. Wider screens: the search between them. */}
           <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             <div className="col-span-2 sm:order-2 sm:col-span-1">
-              <TagSearch
-                animals={animals}
-                onPick={(picked) => {
-                  setIndex(animals.indexOf(picked));
-                  tagOnCard.current?.focus();
-                }}
-              />
+              <TagSearch animals={animals} onPick={jumpTo} />
             </div>
             <NavButton className="sm:order-1" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
               <span aria-hidden="true">←</span> Anterior
