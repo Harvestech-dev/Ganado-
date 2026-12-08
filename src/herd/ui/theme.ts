@@ -18,3 +18,6 @@ export const STATUS_META: Record<PerformanceStatus, StatusMeta> = {
   critical: { label: 'Crítico', color: 'var(--critico)', ink: 'var(--critico-tinta)', background: 'var(--critico-fondo)' },
   'insufficient-data': { label: 'Sin datos', color: 'var(--alambre)', ink: 'var(--tinta-suave)', background: 'var(--superficie-hundida)' },
 };
+
+/** Most urgent first: the order to list animals in when someone is looking for the ones that need attention. */
+export const STATUS_BY_SEVERITY: readonly PerformanceStatus[] = ['critical', 'warning', 'ok', 'excellent', 'insufficient-data'];
