@@ -19,5 +19,14 @@ export const STATUS_META: Record<PerformanceStatus, StatusMeta> = {
   'insufficient-data': { label: 'Sin datos', color: 'var(--alambre)', ink: 'var(--tinta-suave)', background: 'var(--superficie-hundida)' },
 };
 
-/** Most urgent first: the order to list animals in when someone is looking for the ones that need attention. */
-export const STATUS_BY_SEVERITY: readonly PerformanceStatus[] = ['critical', 'warning', 'ok', 'excellent', 'insufficient-data'];
+/**
+ * Rank for listing animals most urgent first (0), when someone is looking for the ones that need attention.
+ * A Record, so a new status cannot be left out of the order.
+ */
+export const STATUS_SEVERITY: Record<PerformanceStatus, number> = {
+  critical: 0,
+  warning: 1,
+  ok: 2,
+  excellent: 3,
+  'insufficient-data': 4,
+};

@@ -210,6 +210,7 @@ describe('sale simulator', () => {
     }));
 
     expect(select.firstElementChild).toHaveTextContent(/^Promedio del lote/);
+    expect(select.querySelectorAll('option')).toHaveLength(animals.length + 1);
     expect(groups).toEqual(expected);
     expect(groups[0].label).toMatch(/^Crítico/);
   });
