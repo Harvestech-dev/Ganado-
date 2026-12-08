@@ -35,6 +35,51 @@ describe('App', () => {
     expect(screen.getByRole('tab', { name: 'Modo manga' })).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('opens the mobile menu, and closes it once a mode is chosen', async () => {
+    const user = userEvent.setup();
+    render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+    const toggle = screen.getByRole('button', { name: 'Menú' });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByRole('tab', { name: 'Rodeo' }));
+
+    expect(screen.getByRole('heading', { name: 'Rodeo · Lote piloto #1' })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the mobile menu with Escape and returns focus to its button', async () => {
+    const user = userEvent.setup();
+    render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+    const toggle = screen.getByRole('button', { name: 'Menú' });
+
+    await user.click(toggle);
+    await user.click(screen.getByRole('tab', { name: 'Simulador' }));
+    await user.click(toggle);
+    screen.getByRole('tab', { name: /^Dashboard/ }).focus();
+    await user.keyboard('{Escape}');
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('says on the mobile menu bar which mode is open', async () => {
+    const user = userEvent.setup();
+    render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+    const toggle = screen.getByRole('button', { name: 'Menú' });
+
+    expect(toggle).toHaveAccessibleDescription('Modo manga');
+    await user.click(toggle);
+    await user.click(screen.getByRole('tab', { name: 'Configuración' }));
+
+    expect(toggle).toHaveAccessibleDescription('Configuración');
+  });
+
   it('says when the lot cannot be opened, and opens it on retry', async () => {
     const user = userEvent.setup();
     const { container, getLotOverview } = withSpiedLoad(pilotContainer());
