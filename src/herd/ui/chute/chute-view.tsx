@@ -1,4 +1,4 @@
-import { useEffect, useState, type ButtonHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import type { PlausibilityVerdict } from '../../domain/weight-plausibility';
 import { InvalidWeightError } from '../../domain/weighing';
 import type { AnimalOverview } from '../../application/animal-overview';
@@ -6,6 +6,7 @@ import { ImplausibleWeightError, type RegisteredWeighing, type RegisterWeighingC
 import { formatWeight } from '../../../shared/ui/format';
 import { AnimalCard } from './animal-card';
 import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
+import { TagSearch } from './tag-search';
 import { nudge, pressKey, suggest, toKg, type Key, type WeightInput } from './weight-input';
 import { WeightKeypad } from './weight-keypad';
 
@@ -24,6 +25,8 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   // A flagged weight waiting for the operator. It only applies while the same animal and value are on screen.
   const [flagged, setFlagged] = useState<{ animalId: string; text: string; verdict: PlausibilityVerdict } | null>(null);
+  // The tag on the card, focused after a search jump so the operator (and a screen reader) lands on the animal.
+  const tagOnCard = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -73,20 +76,29 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Animal {index + 1} de {animals.length} en manga
-            </span>
-            <div className="flex gap-2">
-              <NavButton disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
-                ← Anterior
-              </NavButton>
-              <NavButton disabled={index === animals.length - 1} onClick={() => setIndex((i) => i + 1)}>
-                Siguiente →
-              </NavButton>
+          <p aria-live="polite" className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            Animal {index + 1} de {animals.length} en manga
+            <span className="sr-only">, caravana #{animal.tag}</span>
+          </p>
+          {/* Phones: the search on its own row, Anterior and Siguiente below it. Wider screens: the search between them. */}
+          <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="col-span-2 sm:order-2 sm:col-span-1">
+              <TagSearch
+                animals={animals}
+                onPick={(picked) => {
+                  setIndex(animals.indexOf(picked));
+                  tagOnCard.current?.focus();
+                }}
+              />
             </div>
+            <NavButton className="sm:order-1" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+              <span aria-hidden="true">←</span> Anterior
+            </NavButton>
+            <NavButton className="sm:order-3" disabled={index === animals.length - 1} onClick={() => setIndex((i) => i + 1)}>
+              Siguiente <span aria-hidden="true">→</span>
+            </NavButton>
           </div>
-          <AnimalCard animal={animal} />
+          <AnimalCard animal={animal} tagRef={tagOnCard} />
         </section>
 
         <WeightKeypad
@@ -110,11 +122,13 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   );
 }
 
-function NavButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
+/** Steps through the line. Sits level with the search field (below its label) and is as tall, for gloved hands. */
+function NavButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
+      type="button"
       {...props}
-      className="inline-flex min-h-11 items-center rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50"
+      className={`inline-flex min-h-14 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 sm:mt-5 ${className}`}
     />
   );
 }
