@@ -14,9 +14,11 @@ async function pilotAnimals() {
   return (await getLotOverview({ ...store, clock })({ lotId: PILOT_LOT_ID })).animals;
 }
 
-async function renderChute() {
+/** Renders the chute on the pilot lot; `retag` maps a pilot tag to another one, for tags the pilot does not have. */
+async function renderChute(retag: Record<string, string> = {}) {
   const user = userEvent.setup();
-  render(<ChuteView animals={await pilotAnimals()} onRegister={vi.fn()} />);
+  const animals = (await pilotAnimals()).map((animal) => ({ ...animal, tag: retag[animal.tag] ?? animal.tag }));
+  render(<ChuteView animals={animals} onRegister={vi.fn()} />);
   return { user, search: screen.getByRole('textbox', { name: 'Ir a caravana' }) };
 }
 
@@ -53,6 +55,25 @@ describe('ChuteView tag search', () => {
     expect(tagOnCard('127')).toHaveFocus();
     expect(screen.queryByRole('button', { name: /^#127/ })).not.toBeInTheDocument();
     expect(search).toHaveValue('');
+  });
+
+  it('does not jump on Enter while several tags match and none is exact', async () => {
+    const { user, search } = await renderChute();
+
+    await user.type(search, '12{Enter}');
+
+    expect(tagOnCard('101')).toBeInTheDocument();
+    expect(search).toHaveValue('12');
+    expect(screen.getAllByRole('button', { name: /^#12/ })).toHaveLength(6);
+  });
+
+  it('jumps on Enter to the exact tag among others that contain it, ignoring letter case and a leading #', async () => {
+    const { user, search } = await renderChute({ '105': 'A1', '106': 'A12' });
+
+    await user.type(search, '#a1{Enter}');
+
+    expect(tagOnCard('A1')).toHaveFocus();
+    expect(screen.getByText(/Animal 5 de 30 en manga/)).toHaveTextContent('caravana #A1');
   });
 
   it('says when no tag matches, and stays on the same animal on Enter', async () => {
