@@ -5,6 +5,8 @@ import { DashboardView } from '../herd/ui/dashboard/dashboard-view';
 import { RodeoView } from '../herd/ui/rodeo/rodeo-view';
 import { LotSettingsView } from '../herd/ui/settings/lot-settings-view';
 import { useHerd } from '../herd/ui/use-herd';
+import { ColorSchemeSwitch } from '../shared/ui/color-scheme-switch';
+import { useColorScheme } from '../shared/ui/color-scheme';
 import type { AppContainer } from './composition-root';
 import { MainNav, type NavItem } from './main-nav';
 import { toSimulationSubjects } from './simulation-subjects';
@@ -15,6 +17,7 @@ export function App({ container }: { container: AppContainer }) {
   const [tab, setTab] = useState<Tab>('chute');
   const { overview, loadFailed, reload, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
+  const [colorScheme, setColorScheme] = useColorScheme();
 
   const tabs: Array<NavItem<Tab>> = [
     { id: 'chute', label: 'Modo manga' },
@@ -32,7 +35,7 @@ export function App({ container }: { container: AppContainer }) {
     <div className="flex min-h-screen flex-col border-t-[6px] border-trigo">
       <header className="border-b border-outline-soft bg-surface px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <h1 className="leading-none">
               <img src="/ganado-logo-horizontal.svg" alt="GANADO$" className="h-9 w-auto dark:hidden" />
               <img src="/ganado-logo-horizontal-negativo.svg" alt="GANADO$" className="hidden h-9 w-auto dark:block" />
@@ -41,6 +44,7 @@ export function App({ container }: { container: AppContainer }) {
               {overview ? `${overview.lot.name} · ` : ''}Control de peso y gestión económica
             </p>
           </div>
+          <ColorSchemeSwitch scheme={colorScheme} onChange={setColorScheme} />
         </div>
       </header>
 
