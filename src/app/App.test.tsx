@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInMemoryHerdStore } from '../herd/infrastructure/in-memory-herd-store';
 import { createPilotSeed } from '../herd/infrastructure/seed';
 import { App } from './App';
@@ -131,5 +131,49 @@ describe('App', () => {
     expect(screen.queryByText(/No se pudo eliminar/)).not.toBeInTheDocument();
     const stored = await pilot.herd.getLotOverview({ lotId: pilot.lotId });
     expect(stored.animals.some((animal) => animal.tag === 'P1')).toBe(false);
+  });
+});
+
+describe('night mode', () => {
+  const html = document.documentElement;
+
+  afterEach(() => {
+    localStorage.clear();
+    delete html.dataset.theme;
+  });
+
+  it('starts in Día and turns Noche on and off with the switch', async () => {
+    const user = userEvent.setup();
+    render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+    const nightMode = screen.getByRole('switch', { name: 'Modo noche' });
+
+    expect(nightMode).not.toBeChecked();
+    expect(html).toHaveAttribute('data-theme', 'light');
+
+    await user.click(nightMode);
+
+    expect(nightMode).toBeChecked();
+    expect(html).toHaveAttribute('data-theme', 'dark');
+
+    await user.click(nightMode);
+
+    expect(nightMode).not.toBeChecked();
+    expect(html).toHaveAttribute('data-theme', 'light');
+  });
+
+  it('remembers the choice on the next visit', async () => {
+    const user = userEvent.setup();
+    const firstVisit = render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+    await user.click(screen.getByRole('switch', { name: 'Modo noche' }));
+    firstVisit.unmount();
+    delete html.dataset.theme;
+
+    render(<App container={pilotContainer()} />);
+    await screen.findByText(lotHeader);
+
+    expect(screen.getByRole('switch', { name: 'Modo noche' })).toBeChecked();
+    expect(html).toHaveAttribute('data-theme', 'dark');
   });
 });

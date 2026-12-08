@@ -2,7 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { createAppContainer } from './app/composition-root';
+import { applyColorScheme, loadColorScheme } from './shared/ui/color-scheme';
 import './index.css';
+
+// Before the first render, so the page never flashes Día while the lot loads.
+applyColorScheme(loadColorScheme());
 
 const root = createRoot(document.getElementById('root')!);
 
