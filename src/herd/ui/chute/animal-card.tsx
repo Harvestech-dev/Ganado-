@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { AnimalOverview } from '../../application/animal-overview';
 import { formatGain, formatWeight } from '../../../shared/ui/format';
 import { formatDate } from '../../../shared/ui/date';
@@ -14,7 +15,8 @@ function MetricTile({ label, value, caption }: { label: string; value: string; c
   );
 }
 
-export function AnimalCard({ animal }: { animal: AnimalOverview }) {
+/** `tagRef` lets the chute move the focus to the tag after a jump; the tag is focusable only from code. */
+export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?: Ref<HTMLParagraphElement> }) {
   return (
     <div className="space-y-3">
       <div className="space-y-2 rounded-control border border-l-[6px] border-outline-soft border-l-primary bg-surface-low p-6">
@@ -22,7 +24,9 @@ export function AnimalCard({ animal }: { animal: AnimalOverview }) {
           <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</span>
           <StatusBadge status={animal.status} />
         </div>
-        <p className="font-headline text-6xl font-black leading-none tracking-tight tabular-nums">#{animal.tag}</p>
+        <p ref={tagRef} tabIndex={-1} className="font-headline text-6xl font-black leading-none tracking-tight tabular-nums">
+          #{animal.tag}
+        </p>
         {animal.breed && <p className="font-headline text-xs font-semibold text-ink-muted">{animal.breed}</p>}
       </div>
 
