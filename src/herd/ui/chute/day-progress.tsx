@@ -27,7 +27,8 @@ export function DayProgress({ animals, onPick }: DayProgressProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 space-y-1">
+        {/* The basis keeps the count on one line: on narrow screens the button wraps below instead of squeezing it. */}
+        <div className="min-w-0 flex-1 basis-56 space-y-1">
           <p className="font-mono text-sm font-semibold tabular-nums text-ink">
             Pesados hoy: {weighed} de {animals.length}
           </p>
