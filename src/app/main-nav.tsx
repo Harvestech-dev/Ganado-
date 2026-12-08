@@ -37,19 +37,35 @@ export function MainNav<Id extends string>({ items, active, onSelect }: MainNavP
   return (
     <nav aria-label="Modos de operación" onKeyDown={closeOnEscape} className="border-b border-outline-soft bg-surface px-4 sm:px-6">
       <div className="flex items-center justify-between gap-3 py-2 md:hidden">
-        <button
-          ref={toggle}
-          type="button"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-describedby={currentId}
-          onClick={() => setOpen((wasOpen) => !wasOpen)}
-          className="inline-flex min-h-14 items-center gap-3 rounded-control border-2 border-outline-soft bg-surface px-5 font-headline text-lg font-bold text-ink"
-        >
-          <MenuIcon open={open} />
-          Menú
-        </button>
-        <span id={currentId} className="truncate font-headline text-lg font-extrabold text-primary-ink">
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            ref={toggle}
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-describedby={currentId}
+            onClick={() => setOpen((wasOpen) => !wasOpen)}
+            className="inline-flex min-h-14 items-center gap-2 rounded-control border-2 border-outline-soft bg-surface px-3 font-headline text-lg font-bold text-ink"
+          >
+            <MenuIcon open={open} />
+            Menú
+          </button>
+          {/* A badge stays in sight with the menu closed, and takes you to its mode in one tap. */}
+          {items
+            .filter((item) => item.badge && item.id !== active)
+            .map(({ id, label, badge }) => (
+              <button
+                key={id}
+                type="button"
+                aria-label={`${label}: ${badge}`}
+                onClick={() => select(id)}
+                className="inline-flex min-h-14 w-min items-center justify-center rounded-control border-2 border-primary bg-primary-soft px-3 text-center font-headline text-sm font-extrabold leading-tight tabular-nums text-primary-ink"
+              >
+                {badge}
+              </button>
+            ))}
+        </div>
+        <span id={currentId} className="min-w-0 text-right font-headline text-base font-extrabold leading-tight text-primary-ink">
           {current?.label}
         </span>
       </div>
