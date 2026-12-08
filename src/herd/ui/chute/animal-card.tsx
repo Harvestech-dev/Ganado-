@@ -28,6 +28,7 @@ export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?
           #{animal.tag}
         </p>
         {animal.breed && <p className="font-headline text-xs font-semibold text-ink-muted">{animal.breed}</p>}
+        <WeighedTodayState animal={animal} />
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -40,5 +41,20 @@ export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?
         <MetricTile label="GDP último período" value={formatGain(animal.dailyGainKg)} />
       </div>
     </div>
+  );
+}
+
+/** Whether this animal still has to go through the scale today, in words and with a mark, never by color alone. */
+function WeighedTodayState({ animal }: { animal: AnimalOverview }) {
+  return animal.weighedToday ? (
+    <p className="inline-flex items-center gap-2 rounded-md bg-positive-soft px-3 py-1 font-headline text-sm font-extrabold text-positive-ink">
+      <span aria-hidden="true">✓</span>
+      <span>Pesado hoy · {formatWeight(animal.currentWeightKg)}</span>
+    </p>
+  ) : (
+    <p className="inline-flex items-center gap-2 rounded-md border border-outline bg-surface px-3 py-1 font-headline text-sm font-extrabold text-ink">
+      <span aria-hidden="true">○</span>
+      <span>Pendiente de pesar hoy</span>
+    </p>
   );
 }

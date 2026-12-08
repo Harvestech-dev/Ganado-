@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { getLotOverview } from '../../application/get-lot-overview';
 import { createInMemoryHerdStore } from '../../infrastructure/in-memory-herd-store';
+import type { AnimalOverview } from '../../application/animal-overview';
+import type { RegisterWeighingCommand } from '../../application/register-weighing';
 import { createPilotSeed, PILOT_LOT_ID } from '../../infrastructure/seed';
+import { formatWeight } from '../../../shared/ui/format';
 import { ChuteView } from './chute-view';
 
 /** The 30 calves of the pilot lot, #101 to #130, in that order. */
@@ -14,13 +17,22 @@ async function pilotAnimals() {
   return (await getLotOverview({ ...store, clock })({ lotId: PILOT_LOT_ID })).animals;
 }
 
-/** Renders the chute on the pilot lot; `retag` maps a pilot tag to another one, for tags the pilot does not have. */
-async function renderChute(retag: Record<string, string> = {}) {
+/**
+ * Renders the chute on the pilot lot. `retag` maps a pilot tag to another one, for tags the pilot does not have;
+ * `adjust` changes any other field. Saving succeeds without reloading the line, as when the reload fails.
+ */
+async function renderChute(retag: Record<string, string> = {}, adjust = (animal: AnimalOverview) => animal) {
   const user = userEvent.setup();
-  const animals = (await pilotAnimals()).map((animal) => ({ ...animal, tag: retag[animal.tag] ?? animal.tag }));
-  render(<ChuteView animals={animals} onRegister={vi.fn()} />);
-  return { user, search: screen.getByRole('textbox', { name: 'Ir a caravana' }) };
+  const animals = (await pilotAnimals()).map((animal) => adjust({ ...animal, tag: retag[animal.tag] ?? animal.tag }));
+  const onRegister = vi.fn(async ({ animalId, weightKg }: RegisterWeighingCommand) => ({
+    tag: animals.find((animal) => animal.id === animalId)!.tag,
+    weightKg,
+  }));
+  render(<ChuteView animals={animals} onRegister={onRegister} />);
+  return { user, animals, search: screen.getByRole('textbox', { name: 'Ir a caravana' }) };
 }
+
+const saveButton = () => screen.getByRole('button', { name: /^Guardar y pasar al siguiente/ });
 
 const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p' });
 
@@ -102,5 +114,81 @@ describe('ChuteView tag search', () => {
 
     expect(tagOnCard('102')).toBeInTheDocument();
     expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+  });
+});
+
+describe('ChuteView weighings of the day', () => {
+  it('shows how many animals were weighed today', async () => {
+    const { animals } = await renderChute();
+    const weighed = animals.filter((animal) => animal.weighedToday).length;
+
+    const progress = screen.getByRole('progressbar', { name: 'Pesados hoy' });
+    expect(progress).toHaveAttribute('aria-valuenow', String(weighed));
+    expect(progress).toHaveAttribute('aria-valuemax', String(animals.length));
+    expect(screen.getByText(`Pesados hoy: ${weighed} de ${animals.length}`)).toBeInTheDocument();
+  });
+
+  it('says on the card whether the animal was weighed today, with its weight, or is still pending', async () => {
+    const { user, animals } = await renderChute();
+
+    expect(screen.getByText(`Pesado hoy · ${formatWeight(animals[0].currentWeightKg)}`)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente de pesar hoy')).toBeInTheDocument();
+  });
+
+  it('moves to the next animal still pending after saving, skipping the ones weighed today', async () => {
+    const { user } = await renderChute();
+
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/^Caravana #101 registrada/)).toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('goes back to the first pending animal after saving the last one in line', async () => {
+    const { user, search } = await renderChute();
+
+    await user.type(search, '130{Enter}');
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/^Caravana #130 registrada/)).toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('lists the pending tags on demand, and jumps to the one tapped', async () => {
+    const { user, animals } = await renderChute();
+    const pending = animals.filter((animal) => !animal.weighedToday);
+    const toggle = screen.getByRole('button', { name: `Ver pendientes (${pending.length})` });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const list = screen.getByRole('list', { name: 'Caravanas pendientes' });
+    expect(within(list).getAllByRole('button').map((button) => button.textContent?.slice(0, 4))).toEqual(pending.map((animal) => `#${animal.tag}`));
+
+    await user.click(within(list).getByRole('button', { name: /^#120/ }));
+
+    expect(tagOnCard('120')).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('marks the tags weighed today in the search results', async () => {
+    const { user, search } = await renderChute();
+
+    await user.type(search, '10');
+
+    expect(screen.getByRole('button', { name: /^#101/ })).toHaveTextContent('Pesado hoy');
+    expect(screen.getByRole('button', { name: /^#104/ })).not.toHaveTextContent('Pesado hoy');
+  });
+
+  it('says when every animal is weighed today, instead of offering the pending list', async () => {
+    await renderChute({}, (animal) => ({ ...animal, weighedToday: true }));
+
+    expect(screen.getByText('✓ Todos los animales pesados hoy')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ver pendientes/ })).not.toBeInTheDocument();
   });
 });
