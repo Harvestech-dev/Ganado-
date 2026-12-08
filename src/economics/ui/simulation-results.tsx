@@ -40,10 +40,14 @@ export function SimulationVerdict({ result, dailyGainKg }: Props) {
 
 export function ScenarioCards({ result }: { result: SaleSimulationResult }) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      {result.scenarios.map((scenario) => (
-        <ScenarioCard key={scenario.days} scenario={scenario} isBest={scenario.days === result.best.days} />
-      ))}
+    // Columns follow the space the cards get (a container query), not the screen: beside the inputs, three
+    // columns only fit from 40rem up (about 200px a card); below that the cards stack instead of overflowing.
+    <div className="@container">
+      <div className="grid gap-4 @min-[40rem]:grid-cols-3">
+        {result.scenarios.map((scenario) => (
+          <ScenarioCard key={scenario.days} scenario={scenario} isBest={scenario.days === result.best.days} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -61,9 +65,9 @@ function ScenarioCard({ scenario, isBest }: { scenario: SaleScenario; isBest: bo
     <article
       className={`space-y-3 rounded-card border bg-surface p-4 ${isBest ? 'border-2 border-positive' : 'border-outline-soft'}`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <h3 className="whitespace-nowrap font-headline font-extrabold">{today ? 'Vender hoy' : `Esperar ${scenario.days} días`}</h3>
-        <span className={`rounded-md px-2 py-0.5 font-headline text-xs font-semibold ${chip.className}`}>{chip.text}</span>
+        <span className={`whitespace-nowrap rounded-md px-2 py-0.5 font-headline text-xs font-semibold ${chip.className}`}>{chip.text}</span>
       </div>
       <div>
         <p className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
