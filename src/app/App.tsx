@@ -6,6 +6,7 @@ import { RodeoView } from '../herd/ui/rodeo/rodeo-view';
 import { LotSettingsView } from '../herd/ui/settings/lot-settings-view';
 import { useHerd } from '../herd/ui/use-herd';
 import type { AppContainer } from './composition-root';
+import { MainNav, type NavItem } from './main-nav';
 import { toSimulationSubjects } from './simulation-subjects';
 
 type Tab = 'chute' | 'herd' | 'dashboard' | 'simulator' | 'settings';
@@ -15,7 +16,7 @@ export function App({ container }: { container: AppContainer }) {
   const { overview, loadFailed, reload, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
 
-  const tabs: Array<{ id: Tab; label: string; badge?: string }> = [
+  const tabs: Array<NavItem<Tab>> = [
     { id: 'chute', label: 'Modo manga' },
     { id: 'herd', label: 'Rodeo' },
     {
@@ -42,37 +43,7 @@ export function App({ container }: { container: AppContainer }) {
         </div>
       </header>
 
-      <nav aria-label="Modos de operación" className="border-b border-outline-soft bg-surface px-6">
-        <div role="tablist" className="mx-auto flex max-w-7xl gap-2 overflow-x-auto py-2">
-          {tabs.map(({ id, label, badge }) => {
-            const active = tab === id;
-            return (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(id)}
-                className={`inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-control border px-6 font-headline font-bold transition-colors ${
-                  active
-                    ? 'border-primary bg-primary text-white shadow-lift'
-                    : 'border-outline-soft bg-surface text-ink-muted hover:bg-surface-low hover:text-ink'
-                }`}
-              >
-                {label}
-                {badge && (
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-xs tabular-nums ${
-                      active ? 'bg-surface text-ink' : 'bg-primary-soft text-primary-ink'
-                    }`}
-                  >
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <MainNav items={tabs} active={tab} onSelect={setTab} />
 
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
         {overview && loadFailed && <OutOfDateAlert />}
