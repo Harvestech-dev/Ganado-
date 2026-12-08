@@ -88,7 +88,7 @@ export function LotSettingsView({ lot, onSave }: LotSettingsViewProps) {
           <div className="flex flex-wrap items-center gap-4 border-t border-outline-soft pt-6">
             <button
               type="submit"
-              className="min-h-14 rounded-control bg-positive px-8 font-headline text-lg font-extrabold text-white shadow-lift transition-colors hover:bg-positive-hover active:translate-y-0.5"
+              className="min-h-14 rounded-control bg-primary px-8 font-headline text-lg font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5"
             >
               Guardar configuración
             </button>

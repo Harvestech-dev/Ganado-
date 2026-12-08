@@ -70,7 +70,7 @@ function ScenarioCard({ scenario, isBest }: { scenario: SaleScenario; isBest: bo
           {today ? 'Ingreso neto' : 'Margen extra por cabeza'}
         </p>
         <p
-          className={`font-headline text-2xl font-extrabold tabular-nums ${today ? '' : negative ? 'text-error' : 'text-positive'}`}
+          className={`font-mono text-2xl font-semibold tabular-nums ${today ? '' : negative ? 'text-error' : 'text-positive'}`}
         >
           {today ? formatMoney(scenario.netSaleValue) : formatMoney(scenario.incrementalMargin, { signed: true })}
         </p>
@@ -89,7 +89,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-2 border-b border-outline-soft pb-1 last:border-b-0">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="font-headline font-bold tabular-nums">{value}</dd>
+      <dd className="font-mono font-bold tabular-nums">{value}</dd>
     </div>
   );
 }

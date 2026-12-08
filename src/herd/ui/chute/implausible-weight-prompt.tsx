@@ -25,7 +25,7 @@ export function ImplausibleWeightPrompt({ weightKg, verdict, onCorrect, onConfir
         <button
           type="button"
           onClick={onCorrect}
-          className="min-h-16 rounded-control bg-ink px-2 font-headline text-base font-extrabold whitespace-nowrap text-white sm:text-lg transition-transform active:translate-y-0.5"
+          className="min-h-16 rounded-control bg-ink px-2 font-headline text-base font-extrabold whitespace-nowrap text-surface sm:text-lg transition-transform active:translate-y-0.5"
         >
           Corregir
         </button>

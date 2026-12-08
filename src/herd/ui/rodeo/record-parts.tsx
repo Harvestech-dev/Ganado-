@@ -23,7 +23,7 @@ export function RecordHeader({ animal, aside }: { animal: AnimalIdentity; aside:
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <p className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</p>
-        <h2 className="font-headline text-5xl font-black tabular-nums">#{animal.tag}</h2>
+        <h2 className="font-mono text-5xl font-bold tabular-nums">#{animal.tag}</h2>
         <p className="mt-1 text-lg text-ink-muted">
           {sexLabel(animal.sex)}
           {animal.breed && ` · ${animal.breed}`}
@@ -61,7 +61,7 @@ export function WeighingHistory({ curve }: { curve: WeightCurvePoint[] }) {
           {[...curve].reverse().map((point) => {
             const diff = point.averageWeightKg - point.expectedWeightKg;
             return (
-              <tr key={point.date.getTime()} className="border-b border-outline-soft text-lg tabular-nums">
+              <tr key={point.date.getTime()} className="font-mono border-b border-outline-soft text-lg tabular-nums">
                 <td className="py-2">{formatDate(point.date)}</td>
                 <td className="py-2 text-right font-bold">{formatWeight(point.averageWeightKg)}</td>
                 <td className="py-2 text-right text-ink-muted">{formatKg(point.expectedWeightKg)}</td>

@@ -82,7 +82,7 @@ export function AnimalRecord({ animal, onEdit, onExit, onDelete, onBack }: Anima
                 type="button"
                 onClick={() => void confirmDelete()}
                 disabled={deleting}
-                className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white disabled:opacity-60"
+                className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-on-error disabled:opacity-60"
               >
                 Sí, eliminar
               </button>

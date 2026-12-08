@@ -36,7 +36,7 @@ export function WeightKeypad({ input, onKey, onNudge, onSubmit, confirmation }: 
           <span className="flex items-baseline gap-1 whitespace-nowrap sm:gap-2">
             <output
               aria-live="polite"
-              className={`font-headline text-[min(3rem,23cqw)] font-black leading-none tabular-nums ${input.source === 'suggested' || !input.text ? 'text-ink-muted' : 'text-ink'}`}
+              className={`font-mono text-[min(3rem,23cqw)] font-bold leading-none tabular-nums ${input.source === 'suggested' || !input.text ? 'text-ink-muted' : 'text-ink'}`}
             >
               {input.text || '000'}
             </output>
@@ -58,7 +58,7 @@ export function WeightKeypad({ input, onKey, onNudge, onSubmit, confirmation }: 
               type="button"
               onClick={() => onKey(key)}
               className={`inline-flex min-h-16 items-center justify-center rounded-control border-2 border-outline font-headline shadow-key transition-transform active:translate-y-0.5 active:shadow-none ${
-                utility ? 'bg-surface-low text-lg font-bold' : 'bg-surface text-3xl font-extrabold tabular-nums hover:bg-surface-low'
+                utility ? 'bg-surface-low text-lg font-bold' : 'font-mono bg-surface text-3xl font-semibold tabular-nums hover:bg-surface-low'
               }`}
             >
               {KEY_LABELS[key] ?? key}
@@ -72,7 +72,7 @@ export function WeightKeypad({ input, onKey, onNudge, onSubmit, confirmation }: 
         type="button"
         disabled={!input.text}
         onClick={onSubmit}
-        className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-positive font-headline text-xl font-extrabold text-white shadow-lift transition-colors hover:bg-positive-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-primary font-headline text-xl font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Guardar y pasar al siguiente →
       </button>
@@ -87,7 +87,7 @@ function StepButton({ label, onClick, children }: { label: string; onClick(): vo
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="min-h-16 min-w-12 rounded-control border-2 border-outline bg-primary-soft px-2 font-headline text-lg font-extrabold sm:min-w-20 sm:px-3 sm:text-xl tabular-nums text-primary-ink shadow-key transition-transform hover:bg-surface-high active:translate-y-0.5 active:shadow-none"
+      className="min-h-16 min-w-12 rounded-control border-2 border-outline bg-primary-soft px-2 font-mono text-lg font-semibold sm:min-w-20 sm:px-3 sm:text-xl tabular-nums text-primary-ink shadow-key transition-transform hover:bg-surface-high active:translate-y-0.5 active:shadow-none"
     >
       {children}
     </button>

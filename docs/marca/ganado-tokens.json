@@ -1,0 +1,504 @@
+{
+ "name": "GANADO$",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Día"
+   },
+   {
+    "id": "dark",
+    "name": "Noche"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "campo",
+    "value": {
+     "light": "#F5F1E8",
+     "dark": "#12150F"
+    },
+    "usage": "Fondo de página. Papel cálido de día, noche de campo en oscuro."
+   },
+   {
+    "name": "superficie",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#1B1F17"
+    },
+    "usage": "Tarjetas, paneles y hojas sobre campo."
+   },
+   {
+    "name": "superficie-hundida",
+    "value": {
+     "light": "#EDE7DA",
+     "dark": "#0D0F0B"
+    },
+    "usage": "Pozos: campos de entrada, fondo del teclado de manga, filas alternas."
+   },
+   {
+    "name": "superficie-elevada",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#252A20"
+    },
+    "usage": "Menús y diálogos sobre superficie."
+   },
+   {
+    "name": "tinta",
+    "value": {
+     "light": "#1E2419",
+     "dark": "#EDE8DC"
+    },
+    "usage": "Texto principal sobre campo y superficie."
+   },
+   {
+    "name": "tinta-suave",
+    "value": {
+     "light": "#545B4D",
+     "dark": "#A9AE9F"
+    },
+    "usage": "Texto secundario, ayudas y unidades (kg, kg/d) sobre campo y superficie."
+   },
+   {
+    "name": "alambre",
+    "value": {
+     "light": "#857F6E",
+     "dark": "#7A8070"
+    },
+    "usage": "Bordes de controles (inputs, chips): 3:1 sobre superficie."
+   },
+   {
+    "name": "alambre-suave",
+    "value": {
+     "light": "#DDD5C4",
+     "dark": "#2E3328"
+    },
+    "usage": "Divisores y bordes de tarjetas, decorativos."
+   },
+   {
+    "name": "pastura",
+    "value": {
+     "light": "#2D5A3D",
+     "dark": "#8CC19A"
+    },
+    "usage": "Primario: botón principal, enlaces, selección, línea de peso en gráficos."
+   },
+   {
+    "name": "pastura-hover",
+    "value": {
+     "light": "#234A31",
+     "dark": "#A6D2B1"
+    },
+    "usage": "Hover y presionado del primario."
+   },
+   {
+    "name": "pastura-suave",
+    "value": {
+     "light": "#E3EDE4",
+     "dark": "#1F3326"
+    },
+    "usage": "Fondo de selección y de chips primarios; texto encima en pastura."
+   },
+   {
+    "name": "sobre-pastura",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#12150F"
+    },
+    "usage": "Texto e íconos sobre un relleno pastura."
+   },
+   {
+    "name": "trigo",
+    "value": {
+     "light": "#D4A73E",
+     "dark": "#E2BD5F"
+    },
+    "usage": "Color de marca: la caravana. Acentos y resaltados, nunca texto sobre campo."
+   },
+   {
+    "name": "trigo-suave",
+    "value": {
+     "light": "#F6EBCD",
+     "dark": "#3A3120"
+    },
+    "usage": "Resaltado de fila, animal seleccionado en manga; texto encima en tinta."
+   },
+   {
+    "name": "sobre-trigo",
+    "value": {
+     "light": "#1E2419",
+     "dark": "#12150F"
+    },
+    "usage": "Texto e íconos sobre un relleno trigo."
+   },
+   {
+    "name": "cuero",
+    "value": {
+     "light": "#8B5A2B",
+     "dark": "#D19A62"
+    },
+    "usage": "Acento secundario: costos, plata y ración en el simulador. Texto permitido."
+   },
+   {
+    "name": "foco",
+    "value": {
+     "light": "#24506F",
+     "dark": "#9CC3E0"
+    },
+    "usage": "Anillo de foco de teclado (3px, desfase 2px)."
+   },
+   {
+    "name": "excelente",
+    "value": {
+     "light": "#2E7D4F",
+     "dark": "#3E8A59"
+    },
+    "usage": "Estado Excelente (≥100% de la meta): punto, barra, serie de gráfico."
+   },
+   {
+    "name": "excelente-tinta",
+    "value": {
+     "light": "#1A5532",
+     "dark": "#8FD3A4"
+    },
+    "usage": "Texto del estado Excelente sobre excelente-fondo."
+   },
+   {
+    "name": "excelente-fondo",
+    "value": {
+     "light": "#E3EFE5",
+     "dark": "#1C3324"
+    },
+    "usage": "Fondo del badge Excelente."
+   },
+   {
+    "name": "en-rango",
+    "value": {
+     "light": "#5A8AB0",
+     "dark": "#3F739B"
+    },
+    "usage": "Estado En rango (85–100%): punto, barra, serie."
+   },
+   {
+    "name": "en-rango-tinta",
+    "value": {
+     "light": "#24506F",
+     "dark": "#9CC3E0"
+    },
+    "usage": "Texto del estado En rango sobre en-rango-fondo."
+   },
+   {
+    "name": "en-rango-fondo",
+    "value": {
+     "light": "#E4ECF4",
+     "dark": "#1B2B38"
+    },
+    "usage": "Fondo del badge En rango."
+   },
+   {
+    "name": "alerta",
+    "value": {
+     "light": "#B07612",
+     "dark": "#E0A63A"
+    },
+    "usage": "Estado Alerta (70–85%): punto, barra, serie."
+   },
+   {
+    "name": "alerta-tinta",
+    "value": {
+     "light": "#7A4600",
+     "dark": "#F0BE6A"
+    },
+    "usage": "Texto del estado Alerta sobre alerta-fondo."
+   },
+   {
+    "name": "alerta-fondo",
+    "value": {
+     "light": "#F8EBD3",
+     "dark": "#3A2B12"
+    },
+    "usage": "Fondo del badge Alerta."
+   },
+   {
+    "name": "critico",
+    "value": {
+     "light": "#9C2018",
+     "dark": "#F07A6A"
+    },
+    "usage": "Estado Crítico (<70%) y errores: punto, barra, borde de input con error."
+   },
+   {
+    "name": "critico-tinta",
+    "value": {
+     "light": "#9C2018",
+     "dark": "#F2A096"
+    },
+    "usage": "Texto del estado Crítico y mensajes de error sobre critico-fondo o campo."
+   },
+   {
+    "name": "critico-fondo",
+    "value": {
+     "light": "#F7E4E2",
+     "dark": "#3D1D1A"
+    },
+    "usage": "Fondo del badge Crítico y de banners de error."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "display": "Archivo, \"Archivo Expanded\", system-ui, sans-serif",
+   "sans": "\"Atkinson Hyperlegible Next\", \"Atkinson Hyperlegible\", system-ui, sans-serif",
+   "mono": "\"Atkinson Hyperlegible Mono\", ui-monospace, \"SF Mono\", monospace"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "display",
+      "fontSize": "48px",
+      "lineHeight": "52px",
+      "fontWeight": 800,
+      "usage": "Portadas, pantallas vacías, marketing. Ancho 112.",
+      "sample": "Engordá con números",
+      "letterSpacing": "-0.01em"
+     },
+     {
+      "name": "titulo-1",
+      "fontSize": "32px",
+      "lineHeight": "38px",
+      "fontWeight": 800,
+      "usage": "Título de pantalla (Rodeo, Simulador).",
+      "sample": "Lote 7 · Novillos"
+     },
+     {
+      "name": "titulo-2",
+      "fontSize": "24px",
+      "lineHeight": "30px",
+      "fontWeight": 700,
+      "usage": "Título de sección o de tarjeta grande.",
+      "sample": "Evolución de peso"
+     },
+     {
+      "name": "titulo-3",
+      "fontSize": "20px",
+      "lineHeight": "26px",
+      "fontWeight": 700,
+      "usage": "Título de tarjeta y de diálogo.",
+      "sample": "Caravana 0342"
+     },
+     {
+      "name": "sobretitulo",
+      "fontSize": "13px",
+      "lineHeight": "16px",
+      "fontWeight": 700,
+      "usage": "Etiquetas en mayúsculas sobre KPI y secciones.",
+      "sample": "GDP PROMEDIO",
+      "letterSpacing": "0.08em"
+     }
+    ]
+   },
+   {
+    "name": "Texto",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "cuerpo-grande",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "fontWeight": 400,
+      "usage": "Texto de manga y mensajes importantes.",
+      "sample": "Peso fuera de lo esperado. ¿Lo confirmás?"
+     },
+     {
+      "name": "cuerpo",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "usage": "Texto por defecto de la interfaz.",
+      "sample": "Última pesada hace 21 días."
+     },
+     {
+      "name": "etiqueta",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 700,
+      "usage": "Botones, labels de campos, pestañas.",
+      "sample": "Guardar y seguir"
+     },
+     {
+      "name": "chico",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "usage": "Ayudas, metadatos, notas de gráfico.",
+      "sample": "Meta del lote: 1,10 kg/d"
+     }
+    ]
+   },
+   {
+    "name": "Datos",
+    "family": "mono",
+    "styles": [
+     {
+      "name": "peso-manga",
+      "fontSize": "64px",
+      "lineHeight": "68px",
+      "fontWeight": 500,
+      "usage": "El peso que se está cargando en Modo manga.",
+      "sample": "339,5"
+     },
+     {
+      "name": "kpi",
+      "fontSize": "32px",
+      "lineHeight": "36px",
+      "fontWeight": 500,
+      "usage": "Valor de KPI en el dashboard.",
+      "sample": "1,12"
+     },
+     {
+      "name": "dato",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "usage": "Pesos, GDP y montos en tablas.",
+      "sample": "412,0 kg"
+     },
+     {
+      "name": "dato-chico",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 500,
+      "usage": "Ejes de gráficos y caravanas en listas.",
+      "sample": "#0342"
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "espacio-1",
+    "value": "4px",
+    "usage": "Entre ícono y texto."
+   },
+   {
+    "name": "espacio-2",
+    "value": "8px",
+    "usage": "Dentro de chips y badges; entre label y campo."
+   },
+   {
+    "name": "espacio-3",
+    "value": "12px",
+    "usage": "Entre teclas del teclado de manga; entre filas compactas."
+   },
+   {
+    "name": "espacio-4",
+    "value": "16px",
+    "usage": "Padding de tarjetas en celular; margen lateral de pantalla."
+   },
+   {
+    "name": "espacio-5",
+    "value": "24px",
+    "usage": "Padding de tarjetas en tablet y escritorio; entre tarjetas."
+   },
+   {
+    "name": "espacio-6",
+    "value": "32px",
+    "usage": "Entre secciones de una pantalla."
+   },
+   {
+    "name": "espacio-7",
+    "value": "48px",
+    "usage": "Aire de pantallas vacías y portadas."
+   },
+   {
+    "name": "espacio-8",
+    "value": "64px",
+    "usage": "Márgenes de piezas de marca."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radio-chico",
+    "value": "6px",
+    "usage": "Badges de estado, chips, celdas destacadas."
+   },
+   {
+    "name": "radio-control",
+    "value": "10px",
+    "usage": "Botones, inputs, teclas de manga. Toma la esquina de la caravana."
+   },
+   {
+    "name": "radio-tarjeta",
+    "value": "14px",
+    "usage": "Tarjetas, paneles, diálogos."
+   },
+   {
+    "name": "radio-icono",
+    "value": "22%",
+    "usage": "Ícono de app (112 en 512)."
+   },
+   {
+    "name": "radio-pildora",
+    "value": "999px",
+    "usage": "Segmentados y toggles."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "sombra-tarjeta",
+    "value": {
+     "light": "0 1px 2px rgba(30,36,25,0.06), 0 6px 16px rgba(30,36,25,0.06)",
+     "dark": "0 1px 2px rgba(0,0,0,0.5)"
+    },
+    "usage": "Tarjetas sobre campo. En oscuro casi nada: separa la superficie."
+   },
+   {
+    "name": "sombra-tecla",
+    "value": {
+     "light": "0 2px 0 #DDD5C4",
+     "dark": "0 2px 0 #0D0F0B"
+    },
+    "usage": "Teclas del teclado de manga: se ven presionables con sol directo."
+   },
+   {
+    "name": "sombra-dialogo",
+    "value": {
+     "light": "0 12px 32px rgba(30,36,25,0.18)",
+     "dark": "0 12px 32px rgba(0,0,0,0.6)"
+    },
+    "usage": "Diálogos de confirmación."
+   }
+  ]
+ },
+ "size": {
+  "tokens": [
+   {
+    "name": "toque-minimo",
+    "value": "48px",
+    "usage": "Alto mínimo de cualquier control tocable."
+   },
+   {
+    "name": "toque-manga",
+    "value": "64px",
+    "usage": "Teclas y botón Guardar del Modo manga (con guantes)."
+   },
+   {
+    "name": "icono",
+    "value": "24px",
+    "usage": "Íconos de interfaz; 20px dentro de botones chicos."
+   }
+  ]
+ }
+}

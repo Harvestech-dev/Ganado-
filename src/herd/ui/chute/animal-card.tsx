@@ -9,7 +9,7 @@ function MetricTile({ label, value, caption }: { label: string; value: string; c
   return (
     <div className="flex flex-col gap-1 rounded-control border border-outline-soft bg-surface p-4">
       <span className="font-headline text-xs font-bold uppercase tracking-wide text-ink-muted">{label}</span>
-      <span className="font-headline text-2xl font-extrabold leading-tight tabular-nums">{value}</span>
+      <span className="font-mono text-2xl font-semibold leading-tight tabular-nums">{value}</span>
       {caption && <span className="text-xs font-bold text-ink-muted">{caption}</span>}
     </div>
   );
@@ -24,7 +24,7 @@ export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?
           <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</span>
           <StatusBadge status={animal.status} />
         </div>
-        <p ref={tagRef} tabIndex={-1} className="font-headline text-6xl font-black leading-none tracking-tight tabular-nums">
+        <p ref={tagRef} tabIndex={-1} className="font-mono text-6xl font-bold leading-none tabular-nums">
           #{animal.tag}
         </p>
         {animal.breed && <p className="font-headline text-xs font-semibold text-ink-muted">{animal.breed}</p>}

@@ -1,4 +1,11 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marca/logos/ganado-logo-horizontal-negativo.svg">
+  <img src="docs/marca/logos/ganado-logo-horizontal.svg" alt="GANADO$" height="56">
+</picture>
+
 # GANADO$
+
+*Cada kilo, a la vista.*
 
 **Control de peso y gestión económica para el engorde de ganado.** GANADO$ ayuda a quien engorda hacienda a saber cuántos kilos gana cada animal, cuánto cuesta ese engorde y cuándo conviene vender.
 
@@ -6,6 +13,7 @@
 
 - [Parte 1 — Qué es GANADO$ (lectura general)](#parte-1--qué-es-ganado)
 - [Parte 2 — Documentación técnica](#parte-2--documentación-técnica)
+- [Parte 3 — Identidad de marca](#parte-3--identidad-de-marca)
 
 ---
 
@@ -201,6 +209,7 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
   - botones de 48 px o más;
   - etiquetas visibles y errores junto a cada campo;
   - nunca transmitir información solo con color.
+- **Identidad visual:** colores, fuentes, radios y sombras salen solo de los tokens de `src/index.css` (ver [Parte 3](#parte-3--identidad-de-marca)). No se escriben colores hex en componentes ni `text-white`.
 - **Idiomas:** el código, los comentarios y los tests van en inglés. La interfaz y este README, en español.
 - **Features grandes:** se documentan en `odd/tasks/<feature>.md`, con especificaciones, tareas y bitácora.
 
@@ -212,3 +221,106 @@ Los rangos se validan en `changeLotSettings` (`src/herd/domain/lot.ts`). El simu
 | `docs/GANADO$ control de peso.pdf` | Documento funcional original |
 | `docs/Gestión_Económica_Ganadera.html` | Prototipo de referencia (NotebookLM) |
 | `docs/reference/ganado-dashboard-react.jsx` | Primer prototipo en un solo archivo |
+| `docs/marca/manual-de-marca.md` | Manual de marca completo: logo, color, tipografía, forma, iconografía y voz |
+| `docs/marca/logos/` | Logos en SVG: horizontal, vertical, símbolo, monocromos, ícono de app y favicon |
+| `docs/marca/ganado-tokens.json` | Tokens de diseño (colores Día/Noche, tipografía, espaciado, radios, sombras) |
+| `docs/marca/colores/` | Muestras de color usadas en este README |
+
+---
+
+## Parte 3 — Identidad de marca
+
+El manual completo está en [`docs/marca/manual-de-marca.md`](docs/marca/manual-de-marca.md). Esta parte es el resumen para quien trabaja en la app.
+
+### Esencia
+
+- **Qué promete:** saber si cada animal paga lo que come.
+- **Lema:** *Cada kilo, a la vista.*
+- **Personalidad:** campo moderno y sobrio. Una herramienta de trabajo confiable, sin folklore ni jerga de fintech.
+- **El nombre:** se escribe **GANADO$**, en mayúsculas y con el `$` pegado. Donde no entra el signo (dominios, paquetes, identificadores) va `ganado`.
+
+### Logo
+
+El símbolo es una **caravana**: la identificación que cada animal lleva en la oreja y la llave de cada registro en la app. Lleva adentro `G$`. El nombre va en Archivo ExtraBold ancho, convertido a trazos.
+
+| Versión | Vista | Archivo | Uso |
+|---|---|---|---|
+| Horizontal | <img src="docs/marca/logos/ganado-logo-horizontal.svg" height="32" alt=""> | `ganado-logo-horizontal.svg` | Principal: encabezado de la app, web y documentos. |
+| Horizontal negativo | <img src="docs/marca/logos/ganado-logo-horizontal-negativo.svg" height="32" alt=""> | `ganado-logo-horizontal-negativo.svg` | Sobre fondos oscuros y en tema Noche. |
+| Vertical | <img src="docs/marca/logos/ganado-logo-vertical.svg" height="56" alt=""> | `ganado-logo-vertical.svg` (+ `-negativo`) | Espacios cuadrados: splash, redes. |
+| Símbolo | <img src="docs/marca/logos/ganado-simbolo.svg" height="40" alt=""> | `ganado-simbolo.svg` (+ `-negativo`) | Avatar; cuando el nombre ya está presente. |
+| Monocromo | <img src="docs/marca/logos/ganado-simbolo-mono-tinta.svg" height="40" alt=""> | `ganado-simbolo-mono-tinta.svg` / `-mono-blanco.svg` | Una tinta: sellos, bordado, grabado. |
+| Ícono de app | <img src="docs/marca/logos/ganado-app-icon.svg" height="40" alt=""> | `ganado-app-icon.svg` | PWA, accesos directos (`public/app-icon.svg`). |
+| Favicon | <img src="docs/marca/logos/ganado-favicon.svg" height="24" alt=""> | `ganado-favicon.svg` | Menos de 24 px (`public/favicon.svg`). |
+
+**Reglas:**
+
+- Área de resguardo de 1 X por lado, donde X es el diámetro del cuello de la caravana.
+- Tamaños mínimos: símbolo de 24 px de alto y horizontal de 120 px de ancho (8 mm y 30 mm en impresión).
+- No se deforma, no se recolorea, no se rellena el orificio, no se rota y no se le agregan sombras.
+- El nombre no se reescribe con otra fuente ni se separa el `$`.
+- Va sobre `campo` o `superficie`, nunca sobre `trigo` ni sobre fotos cargadas.
+
+### Color
+
+Paleta de campo con dos temas: **Día** (por defecto, el de máximo contraste para la manga) y **Noche** (`data-theme="dark"` en `<html>`). Cada muestra tiene Día a la izquierda y Noche a la derecha.
+
+| | Token | Día | Noche | Uso |
+|---|---|---|---|---|
+| <img src="docs/marca/colores/pastura.svg" alt=""> | `pastura` | `#2D5A3D` | `#8CC19A` | Primario: acción principal, selección, línea de peso. |
+| <img src="docs/marca/colores/trigo.svg" alt=""> | `trigo` | `#D4A73E` | `#E2BD5F` | Marca (la caravana). Acentos; nunca texto sobre fondo claro. |
+| <img src="docs/marca/colores/cuero.svg" alt=""> | `cuero` | `#8B5A2B` | `#D19A62` | Plata: costos, ración, margen. |
+| <img src="docs/marca/colores/campo.svg" alt=""> | `campo` | `#F5F1E8` | `#12150F` | Fondo de página. |
+| <img src="docs/marca/colores/superficie.svg" alt=""> | `superficie` | `#FFFFFF` | `#1B1F17` | Tarjetas y paneles. |
+| <img src="docs/marca/colores/superficie-hundida.svg" alt=""> | `superficie-hundida` | `#EDE7DA` | `#0D0F0B` | Campos de entrada, teclado de manga. |
+| <img src="docs/marca/colores/tinta.svg" alt=""> | `tinta` | `#1E2419` | `#EDE8DC` | Texto principal. |
+| <img src="docs/marca/colores/tinta-suave.svg" alt=""> | `tinta-suave` | `#545B4D` | `#A9AE9F` | Texto secundario y unidades. |
+| <img src="docs/marca/colores/alambre.svg" alt=""> | `alambre` | `#857F6E` | `#7A8070` | Bordes de controles. |
+| <img src="docs/marca/colores/alambre-suave.svg" alt=""> | `alambre-suave` | `#DDD5C4` | `#2E3328` | Divisores y bordes de tarjetas. |
+| <img src="docs/marca/colores/foco.svg" alt=""> | `foco` | `#24506F` | `#9CC3E0` | Anillo de foco de teclado. |
+
+**Estados del engorde.** Cada estado tiene indicador, tinta (texto) y fondo, y siempre va con la palabra:
+
+| | Estado | Rango | Indicador (Día / Noche) | Tinta (Día / Noche) | Fondo (Día / Noche) |
+|---|---|---|---|---|---|
+| <img src="docs/marca/colores/excelente.svg" alt=""> | Excelente | ≥ 100 % de la meta | `#2E7D4F` / `#3E8A59` | `#1A5532` / `#8FD3A4` | `#E3EFE5` / `#1C3324` |
+| <img src="docs/marca/colores/en-rango.svg" alt=""> | En rango | 85–100 % | `#5A8AB0` / `#3F739B` | `#24506F` / `#9CC3E0` | `#E4ECF4` / `#1B2B38` |
+| <img src="docs/marca/colores/alerta.svg" alt=""> | Alerta | 70–85 % | `#B07612` / `#E0A63A` | `#7A4600` / `#F0BE6A` | `#F8EBD3` / `#3A2B12` |
+| <img src="docs/marca/colores/critico.svg" alt=""> | Crítico | < 70 % | `#9C2018` / `#F07A6A` | `#9C2018` / `#F2A096` | `#F7E4E2` / `#3D1D1A` |
+
+Todo texto cumple 4,5:1 y bordes, íconos y marcas de gráfico cumplen 3:1, en los dos temas (WCAG 2.1). Los cuatro indicadores se distinguen también por luminosidad, no solo por tono.
+
+### Tipografía
+
+| Familia | Clase Tailwind | Uso |
+|---|---|---|
+| **Archivo**, ancho 112 | `font-headline` / `font-display` | Logotipo, títulos, etiquetas en mayúsculas. |
+| **Atkinson Hyperlegible Next** | `font-body` / `font-sans` (por defecto) | Toda la interfaz. Diseñada para baja visión: distingue `1 l I` y `0 O`. |
+| **Atkinson Hyperlegible Mono** | `font-mono` | Pesos, GDP, montos, caravanas. Cifras de ancho fijo: el peso no "baila" al teclear. |
+
+Se cargan desde Google Fonts en `index.html`. El texto mínimo es de 13 px, y de 16 px en la manga. La unidad va aparte, en `tinta-suave` (`339,5` `kg`).
+
+### Forma y espacio
+
+- **Grilla:** de 4 px.
+- **Radios:** `rounded-chip` 6 px, `rounded-control` 10 px (la esquina de la caravana) y `rounded-card` 14 px.
+- **Tamaños de toque:** 48 px como mínimo, 64 px en las teclas y el botón Guardar de la manga.
+- **Sombras:** `shadow-lift` (tarjetas), `shadow-key` (teclas, borde duro que se lee con sol) y `shadow-dialog`.
+- **Íconos:** [Tabler](https://tabler.io/icons) outline, de 24 px.
+
+### Voz
+
+Directa, concreta y con voseo rioplatense. Como un buen encargado de campo que sabe de números:
+
+- **Botones:** verbo primero ("Guardar y seguir", "Dar de baja").
+- **Errores:** dicen qué pasó y qué hacer, sin culpar ("Ese peso parece alto. ¿Es 339 kg?").
+- **Sin signos de exclamación,** sin "exitosamente" y sin "por favor".
+- **Plata:** con `$` y espacio (`$ 2.340.000`). Decimales con coma.
+
+### En el código
+
+- **Fuente de verdad:** `src/index.css`. La paleta va en variables de marca (`--pastura`, `--tinta`…) con valores para Día y Noche. `@theme inline` las expone como utilidades de Tailwind.
+- **Nombres semánticos:** `surface`, `ink`, `primary`, `positive`, `warning`, `error` se mantienen como alias de la paleta. Para texto sobre rellenos se usan `text-on-primary` y `text-on-error`, nunca `text-white`.
+- **Nombres de marca:** `bg-trigo`, `text-cuero`, `bg-en-rango-soft`, etc., disponibles para código nuevo.
+- **Fuera de las clases** (Recharts, estilos inline): `var(--token)`, como en `src/shared/ui/chart-colors.ts` y `src/herd/ui/theme.ts`. No se escriben hex en componentes.
+- **Modo Noche:** se activa con `document.documentElement.dataset.theme = 'dark'`. La variante `dark:` de Tailwind sigue ese atributo y no la preferencia del sistema, porque en la manga manda Día. Todavía no hay un control en la interfaz para cambiarlo.

@@ -37,7 +37,7 @@ export function NumberField({ label, value, min, max, step, unit, onChange }: Nu
             step={step}
             value={Number.isFinite(value) ? value : ''}
             onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-            className="min-h-11 w-28 rounded-control border-2 border-outline bg-surface px-3 text-right font-headline font-bold tabular-nums"
+            className="min-h-11 w-28 rounded-control border-2 border-outline bg-surface px-3 text-right font-mono font-bold tabular-nums"
           />
           <span className="w-16 text-sm text-ink-muted">{unit}</span>
         </div>

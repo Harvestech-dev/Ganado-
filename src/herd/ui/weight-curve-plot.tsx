@@ -53,8 +53,8 @@ export function WeightCurvePlot({ curve, showCount = false }: { curve: WeightCur
             dataKey="actual"
             stroke={CHART_COLORS.actualWeight}
             strokeWidth={2}
-            dot={{ r: 4, strokeWidth: 2, stroke: '#ffffff', fill: CHART_COLORS.actualWeight }}
-            activeDot={{ r: 6, strokeWidth: 2, stroke: '#ffffff' }}
+            dot={{ r: 4, strokeWidth: 2, stroke: CHART_COLORS.pointRing, fill: CHART_COLORS.actualWeight }}
+            activeDot={{ r: 6, strokeWidth: 2, stroke: CHART_COLORS.pointRing }}
             isAnimationActive={false}
           />
         </LineChart>

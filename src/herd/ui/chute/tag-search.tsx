@@ -55,7 +55,7 @@ export function TagSearch({ animals, onPick }: TagSearchProps) {
         autoComplete="off"
         placeholder="Ej.: 120"
         aria-describedby={statusId}
-        className="min-h-14 w-full rounded-control border-2 border-outline-soft bg-surface px-4 font-headline text-xl font-bold tabular-nums text-ink placeholder:font-semibold placeholder:text-ink-muted"
+        className="min-h-14 w-full rounded-control border-2 border-outline-soft bg-surface px-4 font-mono text-xl font-bold tabular-nums text-ink placeholder:font-semibold placeholder:text-ink-muted"
       />
       <p id={statusId} role="status" className="text-sm font-semibold text-ink-muted empty:hidden">
         {wanted && describeMatches(query.trim(), matches.length, shown.length)}

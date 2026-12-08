@@ -1,49 +1,167 @@
 @import 'tailwindcss';
 
-/* Design tokens taken from the reference prototype (docs/Gestión_Económica_Ganadera.html). */
-@theme {
-  --font-headline: 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  --font-body: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+/* El modo Noche se activa con data-theme="dark" en <html>, no con la preferencia del sistema:
+   en la manga manda Día, el de máximo contraste con sol. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-  --color-surface: #ffffff;
-  --color-surface-low: #f1f7f8;
-  --color-surface-container: #e3f1f3;
-  --color-surface-high: #d5e9ec;
-  --color-ink: #1b2b33;
-  --color-ink-muted: #46585f;
-  --color-outline: #7b9198;
-  --color-outline-soft: #d5e3e5;
+/*
+ * GANADO$ — identidad v1.0. Fuente de verdad: docs/marca/ganado-tokens.json
+ * y el manual de marca (Design System "GANADO$").
+ *
+ * 1. Paleta de marca: variables crudas con valor para Día (por defecto) y Noche
+ *    ([data-theme="dark"] en <html>).
+ * 2. @theme inline: utilidades de Tailwind. Los nombres semánticos históricos
+ *    (surface, ink, primary, positive, error…) apuntan a la paleta de marca;
+ *    también se exponen los nombres de marca (pastura, trigo, cuero, en-rango…).
+ */
 
-  --color-primary: #0f7c8a;
-  --color-primary-hover: #10697a;
-  --color-primary-soft: #e3f1f3;
-  --color-primary-ink: #0a5560;
-  --color-positive: #2e7d4f;
-  --color-positive-hover: #2a6c48;
-  --color-positive-soft: #e5f0e9;
-  --color-positive-ink: #1d5e3a;
-  --color-warning-ink: #7a4800;
-  --color-error: #b3261e;
-  --color-error-soft: #f7e9e8;
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --campo: #f5f1e8;
+  --superficie: #ffffff;
+  --superficie-hundida: #ede7da;
+  --superficie-elevada: #ffffff;
+  --tinta: #1e2419;
+  --tinta-suave: #545b4d;
+  --alambre: #857f6e;
+  --alambre-suave: #ddd5c4;
+  --pastura: #2d5a3d;
+  --pastura-hover: #234a31;
+  --pastura-suave: #e3ede4;
+  --sobre-pastura: #ffffff;
+  --trigo: #d4a73e;
+  --trigo-suave: #f6ebcd;
+  --sobre-trigo: #1e2419;
+  --cuero: #8b5a2b;
+  --foco: #24506f;
+  --excelente: #2e7d4f;
+  --excelente-tinta: #1a5532;
+  --excelente-fondo: #e3efe5;
+  --en-rango: #5a8ab0;
+  --en-rango-tinta: #24506f;
+  --en-rango-fondo: #e4ecf4;
+  --alerta: #b07612;
+  --alerta-tinta: #7a4600;
+  --alerta-fondo: #f8ebd3;
+  --critico: #9c2018;
+  --critico-tinta: #9c2018;
+  --critico-fondo: #f7e4e2;
+  --sobre-critico: #ffffff;
+  --sombra-tarjeta: 0 1px 2px rgb(30 36 25 / 0.06), 0 6px 16px rgb(30 36 25 / 0.06);
+  --sombra-tecla: 0 2px 0 #ddd5c4;
+  --sombra-dialogo: 0 12px 32px rgb(30 36 25 / 0.18);
+}
 
+[data-theme='dark'] {
+  color-scheme: dark;
+  --campo: #12150f;
+  --superficie: #1b1f17;
+  --superficie-hundida: #0d0f0b;
+  --superficie-elevada: #252a20;
+  --tinta: #ede8dc;
+  --tinta-suave: #a9ae9f;
+  --alambre: #7a8070;
+  --alambre-suave: #2e3328;
+  --pastura: #8cc19a;
+  --pastura-hover: #a6d2b1;
+  --pastura-suave: #1f3326;
+  --sobre-pastura: #12150f;
+  --trigo: #e2bd5f;
+  --trigo-suave: #3a3120;
+  --sobre-trigo: #12150f;
+  --cuero: #d19a62;
+  --foco: #9cc3e0;
+  --excelente: #3e8a59;
+  --excelente-tinta: #8fd3a4;
+  --excelente-fondo: #1c3324;
+  --en-rango: #3f739b;
+  --en-rango-tinta: #9cc3e0;
+  --en-rango-fondo: #1b2b38;
+  --alerta: #e0a63a;
+  --alerta-tinta: #f0be6a;
+  --alerta-fondo: #3a2b12;
+  --critico: #f07a6a;
+  --critico-tinta: #f2a096;
+  --critico-fondo: #3d1d1a;
+  --sobre-critico: #12150f;
+  --sombra-tarjeta: 0 1px 2px rgb(0 0 0 / 0.5);
+  --sombra-tecla: 0 2px 0 #0d0f0b;
+  --sombra-dialogo: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  /* Tipografía: Archivo (marca y títulos), Atkinson Hyperlegible Next (interfaz), Atkinson Hyperlegible Mono (cifras). */
+  --font-headline: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-headline--font-variation-settings: 'wdth' 112;
+  --font-display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-display--font-variation-settings: 'wdth' 112;
+  --font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', monospace;
+
+  /* Nombres semánticos (los que usa la app) → paleta de marca. */
+  --color-surface: var(--superficie);
+  --color-surface-low: var(--campo);
+  --color-surface-container: var(--superficie-hundida);
+  --color-surface-high: var(--superficie-hundida);
+  --color-ink: var(--tinta);
+  --color-ink-muted: var(--tinta-suave);
+  --color-outline: var(--alambre);
+  --color-outline-soft: var(--alambre-suave);
+
+  --color-primary: var(--pastura);
+  --color-primary-hover: var(--pastura-hover);
+  --color-primary-soft: var(--pastura-suave);
+  --color-primary-ink: var(--pastura);
+  --color-on-primary: var(--sobre-pastura);
+  /* Tinta y no el indicador: "positive" se usa también como color de texto, y en Noche el indicador no llega a 4,5:1. */
+  --color-positive: var(--excelente-tinta);
+  --color-positive-hover: var(--excelente-tinta);
+  --color-positive-soft: var(--excelente-fondo);
+  --color-positive-ink: var(--excelente-tinta);
+  --color-warning: var(--alerta);
+  --color-warning-ink: var(--alerta-tinta);
+  --color-warning-soft: var(--alerta-fondo);
+  --color-error: var(--critico);
+  --color-error-ink: var(--critico-tinta);
+  --color-error-soft: var(--critico-fondo);
+  --color-on-error: var(--sobre-critico);
+
+  /* Nombres de marca, para código nuevo. */
+  --color-campo: var(--campo);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-tinta-suave: var(--tinta-suave);
+  --color-pastura: var(--pastura);
+  --color-trigo: var(--trigo);
+  --color-trigo-suave: var(--trigo-suave);
+  --color-on-trigo: var(--sobre-trigo);
+  --color-cuero: var(--cuero);
+  --color-en-rango: var(--en-rango);
+  --color-en-rango-ink: var(--en-rango-tinta);
+  --color-en-rango-soft: var(--en-rango-fondo);
+
+  --radius-chip: 0.375rem;
   --radius-control: 0.625rem;
   --radius-card: 0.875rem;
 
-  --shadow-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
-  --shadow-key: 0 2px 0 #d5e3e5;
+  --shadow-lift: var(--sombra-tarjeta);
+  --shadow-key: var(--sombra-tecla);
+  --shadow-dialog: var(--sombra-dialogo);
 }
 
 @layer base {
   body {
     font-family: var(--font-body);
-    background-color: var(--color-surface-low);
-    color: var(--color-ink);
+    background-color: var(--campo);
+    color: var(--tinta);
     line-height: 1.55;
     -webkit-tap-highlight-color: transparent;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary);
+    outline: 3px solid var(--foco);
     outline-offset: 2px;
   }
 }

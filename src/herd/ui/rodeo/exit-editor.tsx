@@ -56,7 +56,7 @@ export function ExitEditor({ initial, onSubmit, onCancel }: ExitEditorProps) {
         <button
           type="submit"
           disabled={form.saving}
-          className="min-h-14 rounded-control bg-ink px-8 font-headline text-lg font-extrabold text-white shadow-lift active:translate-y-0.5 disabled:opacity-60"
+          className="min-h-14 rounded-control bg-ink px-8 font-headline text-lg font-extrabold text-surface shadow-lift active:translate-y-0.5 disabled:opacity-60"
         >
           Dar de baja
         </button>

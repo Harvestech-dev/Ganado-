@@ -23,7 +23,7 @@ export function TagChoices({ label, animals, onPick }: TagChoicesProps) {
               animal.weighedToday ? 'border-outline-soft bg-surface text-ink-muted' : 'border-primary bg-primary-soft text-primary-ink'
             }`}
           >
-            <span className="font-headline text-xl font-extrabold tabular-nums">#{animal.tag}</span>
+            <span className="font-mono text-xl font-semibold tabular-nums">#{animal.tag}</span>
             {animal.breed && <span className="text-xs font-semibold"> {animal.breed}</span>}
             {animal.weighedToday && <span className="text-xs font-bold text-positive-ink"> ✓ Pesado hoy</span>}
           </button>

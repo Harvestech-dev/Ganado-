@@ -31,7 +31,7 @@ export function TextField({ id, label, unit, help, error, inputRef, size = 'text
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className={`min-h-14 rounded-control border-2 bg-surface px-4 font-headline text-ink ${error ? 'border-error' : 'border-ink'} ${
-            size === 'number' ? 'w-40 text-right text-2xl font-extrabold tabular-nums' : 'w-full min-w-0 text-xl font-bold'
+            size === 'number' ? 'font-mono w-40 text-right text-2xl font-semibold tabular-nums' : 'w-full min-w-0 text-xl font-bold'
           }`}
         />
         {unit && <span className="font-headline text-lg font-bold text-ink">{unit}</span>}
