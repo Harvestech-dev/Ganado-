@@ -39,10 +39,10 @@ export function MarginChart({ curve, bestDays }: { curve: SaleScenario[]; bestDa
             <Line
               name="Margen incremental"
               dataKey="incrementalMargin"
-              stroke={CHART_COLORS.actualWeight}
+              stroke={CHART_COLORS.money}
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 6, strokeWidth: 2, stroke: '#ffffff' }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: CHART_COLORS.pointRing }}
               isAnimationActive={false}
             />
             {best && best.days > 0 && (
@@ -50,8 +50,8 @@ export function MarginChart({ curve, bestDays }: { curve: SaleScenario[]; bestDa
                 x={best.days}
                 y={best.incrementalMargin}
                 r={6}
-                fill={CHART_COLORS.actualWeight}
-                stroke="#ffffff"
+                fill={CHART_COLORS.money}
+                stroke={CHART_COLORS.pointRing}
                 strokeWidth={2}
               />
             )}

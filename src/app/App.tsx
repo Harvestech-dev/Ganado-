@@ -29,12 +29,13 @@ export function App({ container }: { container: AppContainer }) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col border-t-[6px] border-primary">
+    <div className="flex min-h-screen flex-col border-t-[6px] border-trigo">
       <header className="border-b border-outline-soft bg-surface px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="font-headline text-3xl font-extrabold leading-none tracking-tight">
-              GANADO<span className="text-primary">$</span>
+            <h1 className="leading-none">
+              <img src="/ganado-logo-horizontal.svg" alt="GANADO$" className="h-9 w-auto dark:hidden" />
+              <img src="/ganado-logo-horizontal-negativo.svg" alt="GANADO$" className="hidden h-9 w-auto dark:block" />
             </h1>
             <p className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
               {overview ? `${overview.lot.name} · ` : ''}Control de peso y gestión económica
@@ -79,7 +80,7 @@ function OutOfDateAlert() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white"
+        className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-on-error"
       >
         Recargar
       </button>
@@ -92,7 +93,7 @@ function LoadFailedAlert({ onRetry }: { onRetry(): void }) {
   return (
     <div role="alert" className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 rounded-control border-2 border-error bg-error-soft p-4">
       <p className="flex-1 font-bold text-ink">No se pudo abrir el lote. Probá de nuevo; si sigue fallando, recargá la página.</p>
-      <button type="button" onClick={onRetry} className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-white">
+      <button type="button" onClick={onRetry} className="min-h-14 rounded-control bg-error px-6 font-headline text-lg font-extrabold text-on-error">
         Reintentar
       </button>
     </div>

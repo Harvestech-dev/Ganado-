@@ -107,7 +107,7 @@ export function RodeoView({ overview, actions }: RodeoViewProps) {
         <button
           type="button"
           onClick={() => setScreen({ kind: 'register' })}
-          className="min-h-14 rounded-control bg-primary px-6 font-headline text-lg font-extrabold text-white shadow-lift hover:bg-primary-hover"
+          className="min-h-14 rounded-control bg-primary px-6 font-headline text-lg font-extrabold text-on-primary shadow-lift hover:bg-primary-hover"
         >
           + Nuevo animal
         </button>

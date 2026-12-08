@@ -67,7 +67,7 @@ export function AnimalEditor({ mode, initial, onSubmit, onCancel }: AnimalEditor
         <button
           type="submit"
           disabled={form.saving}
-          className="min-h-14 rounded-control bg-positive px-8 font-headline text-lg font-extrabold text-white shadow-lift transition-colors hover:bg-positive-hover active:translate-y-0.5 disabled:opacity-60"
+          className="min-h-14 rounded-control bg-primary px-8 font-headline text-lg font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:opacity-60"
         >
           {mode === 'register' ? 'Registrar animal' : 'Guardar cambios'}
         </button>

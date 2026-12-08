@@ -3,7 +3,7 @@ import { formatGain, formatKg, formatWeight } from '../../../shared/ui/format';
 import { StatusBadge } from '../status-badge';
 
 const HEADERS = ['Caravana', 'Raza', 'Peso ingreso', 'Peso actual', 'Peso esperado', 'GDP período', 'Estado'];
-const NUMERIC = 'font-headline font-bold tabular-nums whitespace-nowrap';
+const NUMERIC = 'font-mono font-bold tabular-nums whitespace-nowrap';
 
 export function AnimalTable({ animals }: { animals: AnimalOverview[] }) {
   return (

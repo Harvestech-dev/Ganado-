@@ -28,7 +28,7 @@ export function DayProgress({ animals, onPick }: DayProgressProps) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-headline text-sm font-extrabold tabular-nums text-ink">
+          <p className="font-mono text-sm font-semibold tabular-nums text-ink">
             Pesados hoy: {weighed} de {animals.length}
           </p>
           <div

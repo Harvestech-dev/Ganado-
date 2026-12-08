@@ -41,12 +41,12 @@ export function AnimalList({ animals, exitedAnimals, query, onQueryChange, onSel
           {found.map((a) => (
             <li key={a.id}>
               <button type="button" onClick={() => onSelect(a.id)} className={`${ROW} hover:bg-surface-low`}>
-                <span className="font-headline text-2xl font-black tabular-nums">#{a.tag}</span>
+                <span className="font-mono text-2xl font-bold tabular-nums">#{a.tag}</span>
                 <span className="flex-1 text-base text-ink-muted">
                   {sexLabel(a.sex)}
                   {a.breed && ` · ${a.breed}`}
                 </span>
-                <span className="font-headline text-lg font-extrabold tabular-nums">{formatWeight(a.currentWeightKg)}</span>
+                <span className="font-mono text-lg font-semibold tabular-nums">{formatWeight(a.currentWeightKg)}</span>
                 <StatusBadge status={a.status} />
               </button>
             </li>
@@ -63,11 +63,11 @@ export function AnimalList({ animals, exitedAnimals, query, onQueryChange, onSel
             {foundExited.map((a) => (
               <li key={a.id}>
                 <button type="button" onClick={() => onSelect(a.id)} className={`${ROW} text-ink-muted hover:bg-surface-low`}>
-                  <span className="font-headline text-xl font-black tabular-nums text-ink">#{a.tag}</span>
+                  <span className="font-mono text-xl font-bold tabular-nums text-ink">#{a.tag}</span>
                   <span className="flex-1">
                     {exitReasonLabel(a.exit.reason)} el {formatDate(a.exit.date)}
                   </span>
-                  <span className="font-headline font-bold tabular-nums">Último peso: {formatWeight(a.lastWeightKg)}</span>
+                  <span className="font-mono font-bold tabular-nums">Último peso: {formatWeight(a.lastWeightKg)}</span>
                 </button>
               </li>
             ))}

@@ -66,7 +66,7 @@ export function MainNav<Id extends string>({ items, active, onSelect }: MainNavP
                 className="relative inline-flex size-14 items-center justify-center rounded-control border-2 border-outline-soft bg-surface text-ink"
               >
                 <BellIcon />
-                <span className="absolute right-0.5 top-0.5 min-w-6 rounded-full bg-error px-1 text-center font-headline text-xs font-extrabold leading-6 tabular-nums text-white">
+                <span className="absolute right-0.5 top-0.5 min-w-6 rounded-full bg-error px-1 text-center font-mono text-xs font-semibold leading-6 tabular-nums text-on-error">
                   {alerts > 99 ? '99+' : alerts}
                 </span>
               </button>
@@ -92,14 +92,14 @@ export function MainNav<Id extends string>({ items, active, onSelect }: MainNavP
               onClick={() => select(id)}
               className={`inline-flex min-h-14 w-full items-center justify-between gap-2 whitespace-nowrap rounded-control border px-6 font-headline text-lg font-bold transition-colors md:min-h-12 md:w-auto md:justify-start md:text-base ${
                 selected
-                  ? 'border-primary bg-primary text-white shadow-lift'
+                  ? 'border-primary bg-primary text-on-primary shadow-lift'
                   : 'border-outline-soft bg-surface text-ink-muted hover:bg-surface-low hover:text-ink'
               }`}
             >
               {label}
               {alerts !== undefined && (
                 <span
-                  className={`rounded-md px-2 py-0.5 text-xs tabular-nums ${selected ? 'bg-surface text-ink' : 'bg-primary-soft text-primary-ink'}`}
+                  className={`font-mono rounded-md px-2 py-0.5 text-xs tabular-nums ${selected ? 'bg-surface text-ink' : 'bg-primary-soft text-primary-ink'}`}
                 >
                   {alertsText(alerts)}
                 </span>

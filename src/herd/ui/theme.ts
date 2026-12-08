@@ -4,7 +4,7 @@ export type PerformanceStatus = AnimalOverview['status'];
 
 interface StatusMeta {
   readonly label: string;
-  /** Mark color for charts and accents. Palette validated for color-vision deficiency and contrast. */
+  /** Mark color for charts and accents (CSS variable from the brand palette, follows Día/Noche). */
   readonly color: string;
   /** Text color that stays readable on the tinted background. */
   readonly ink: string;
@@ -12,9 +12,9 @@ interface StatusMeta {
 }
 
 export const STATUS_META: Record<PerformanceStatus, StatusMeta> = {
-  excellent: { label: 'Excelente', color: '#2e7d4f', ink: '#1d5e3a', background: '#e5f0e9' },
-  ok: { label: 'En rango', color: '#5c5fb0', ink: '#3d3f86', background: '#ebebf6' },
-  warning: { label: 'Alerta', color: '#c47f00', ink: '#7a4800', background: '#f8eedc' },
-  critical: { label: 'Crítico', color: '#b3261e', ink: '#b3261e', background: '#f7e9e8' },
-  'insufficient-data': { label: 'Sin datos', color: '#7b9198', ink: '#46585f', background: '#f1f7f8' },
+  excellent: { label: 'Excelente', color: 'var(--excelente)', ink: 'var(--excelente-tinta)', background: 'var(--excelente-fondo)' },
+  ok: { label: 'En rango', color: 'var(--en-rango)', ink: 'var(--en-rango-tinta)', background: 'var(--en-rango-fondo)' },
+  warning: { label: 'Alerta', color: 'var(--alerta)', ink: 'var(--alerta-tinta)', background: 'var(--alerta-fondo)' },
+  critical: { label: 'Crítico', color: 'var(--critico)', ink: 'var(--critico-tinta)', background: 'var(--critico-fondo)' },
+  'insufficient-data': { label: 'Sin datos', color: 'var(--alambre)', ink: 'var(--tinta-suave)', background: 'var(--superficie-hundida)' },
 };
