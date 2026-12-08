@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { SaleSimulationResult, SimulateSaleCommand } from '../application/simulate-sale';
 import { InvalidSimulationError } from '../domain/sale-simulation';
 import { Panel } from '../../shared/ui/panel';
@@ -20,6 +20,10 @@ export interface SimulationSubject {
   readonly weightKg: number;
   readonly dailyGainKg: number;
   readonly headCount: number;
+  /** Heading of the selector group it is listed under; consecutive subjects with the same group share one. */
+  readonly group?: string;
+  /** Short visual of the subject's state, shown next to the selector while it is selected. */
+  readonly badge?: ReactNode;
 }
 
 interface SimulatorViewProps {
@@ -78,20 +82,7 @@ export function SimulatorView({ subjects, lotDailyCost, simulate }: SimulatorVie
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Panel title="Supuestos">
           <div className="space-y-5">
-            <label className="block space-y-1.5">
-              <span className="block font-headline text-xs font-bold uppercase tracking-wide text-ink-muted">Animal o lote</span>
-              <select
-                value={subject.id}
-                onChange={(e) => selectSubject(e.target.value)}
-                className="min-h-11 w-full rounded-control border border-outline bg-surface px-3"
-              >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SubjectSelect subjects={subjects} selected={subject} onSelect={selectSubject} />
 
             <NumberField label="Peso actual" value={weightKg} min={150} max={600} step={1} unit="kg" onChange={setWeightKg} />
             <NumberField label="GDP proyectada" value={dailyGainKg} min={-0.5} max={1.5} step={0.01} unit="kg/día" onChange={setDailyGainKg} />
@@ -195,5 +186,57 @@ function PresetButton({ active, onClick, children }: { active: boolean; onClick(
     >
       {children}
     </button>
+  );
+}
+
+/** Subjects in their groups, keeping the order they came in. */
+function groupSubjects(subjects: SimulationSubject[]) {
+  const groups: Array<{ label?: string; subjects: SimulationSubject[] }> = [];
+  for (const subject of subjects) {
+    const last = groups.at(-1);
+    if (last && last.label === subject.group) last.subjects.push(subject);
+    else groups.push({ label: subject.group, subjects: [subject] });
+  }
+  return groups;
+}
+
+interface SubjectSelectProps {
+  subjects: SimulationSubject[];
+  selected: SimulationSubject;
+  onSelect(id: string): void;
+}
+
+/** Native select (works with every phone's picker), with the selected subject's badge as its description. */
+function SubjectSelect({ subjects, selected, onSelect }: SubjectSelectProps) {
+  const badgeId = useId();
+  const option = (s: SimulationSubject) => (
+    <option key={s.id} value={s.id}>
+      {s.label}
+    </option>
+  );
+
+  return (
+    <div className="space-y-1.5">
+      <label className="block space-y-1.5">
+        <span className="block font-headline text-xs font-bold uppercase tracking-wide text-ink-muted">Animal o lote</span>
+        <select
+          value={selected.id}
+          onChange={(e) => onSelect(e.target.value)}
+          aria-describedby={selected.badge ? badgeId : undefined}
+          className="min-h-11 w-full rounded-control border border-outline bg-surface px-3"
+        >
+          {groupSubjects(subjects).map(({ label, subjects: inGroup }) =>
+            label ? (
+              <optgroup key={label} label={label}>
+                {inGroup.map(option)}
+              </optgroup>
+            ) : (
+              inGroup.map(option)
+            ),
+          )}
+        </select>
+      </label>
+      {selected.badge && <p id={badgeId}>{selected.badge}</p>}
+    </div>
   );
 }

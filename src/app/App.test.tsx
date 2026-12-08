@@ -177,3 +177,59 @@ describe('night mode', () => {
     expect(html).toHaveAttribute('data-theme', 'dark');
   });
 });
+
+describe('sale simulator', () => {
+  const statusOrder = [
+    ['critical', 'Crítico'],
+    ['warning', 'Alerta'],
+    ['ok', 'En rango'],
+    ['excellent', 'Excelente'],
+    ['insufficient-data', 'Sin datos'],
+  ] as const;
+
+  async function openSimulator() {
+    const user = userEvent.setup();
+    const container = pilotContainer();
+    const { animals } = await container.herd.getLotOverview({ lotId: container.lotId });
+    render(<App container={container} />);
+    await screen.findByText(lotHeader);
+    await user.click(screen.getByRole('tab', { name: 'Simulador' }));
+    return { user, animals, select: screen.getByRole('combobox', { name: 'Animal o lote' }) };
+  }
+
+  it('lists the animals grouped by status, the critical ones first, below the lot average', async () => {
+    const { animals, select } = await openSimulator();
+
+    const expected = statusOrder
+      .map(([status, label]) => ({ label, tags: animals.filter((a) => a.status === status).map((a) => `#${a.tag}`) }))
+      .filter((group) => group.tags.length > 0)
+      .map(({ label, tags }) => ({ label: `${label} (${tags.length})`, tags }));
+    const groups = [...select.querySelectorAll('optgroup')].map((group) => ({
+      label: group.label,
+      tags: [...group.querySelectorAll('option')].map((option) => option.textContent!.split(' ')[0]),
+    }));
+
+    expect(select.firstElementChild).toHaveTextContent(/^Promedio del lote/);
+    expect(select.querySelectorAll('option')).toHaveLength(animals.length + 1);
+    expect(groups).toEqual(expected);
+    expect(groups[0].label).toMatch(/^Crítico/);
+  });
+
+  it("shows the selected animal's status next to the selector", async () => {
+    const { user, animals, select } = await openSimulator();
+    const critical = animals.find((a) => a.status === 'critical')!;
+    const other = animals.find((a) => a.status !== 'critical' && a.status !== 'insufficient-data')!;
+    const otherLabel = statusOrder.find(([status]) => status === other.status)![1];
+
+    expect(select).not.toHaveAttribute('aria-describedby');
+
+    await user.selectOptions(select, critical.id);
+    expect(select).toHaveAccessibleDescription('Crítico');
+
+    await user.selectOptions(select, other.id);
+    expect(select).toHaveAccessibleDescription(otherLabel);
+
+    await user.selectOptions(select, 'lot');
+    expect(select).not.toHaveAttribute('aria-describedby');
+  });
+});
