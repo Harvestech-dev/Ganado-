@@ -36,8 +36,14 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   // Bumped on every jump; the focus moves after rendering, once the card for the picked animal is mounted.
   const [jumps, setJumps] = useState(0);
 
+  // Moving by any means but a swipe: the animal shows in place, even one a swipe brought in before.
+  const moveTo = (target: number) => {
+    setArrival(null);
+    setIndex(target);
+  };
+
   const jumpTo = (picked: AnimalOverview) => {
-    setIndex(animals.indexOf(picked));
+    moveTo(animals.indexOf(picked));
     setJumps((count) => count + 1);
   };
 
@@ -76,6 +82,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
       setNotice({ kind: 'success', text: `Caravana #${saved.tag} registrada: ${formatWeight(saved.weightKg)}` });
       setEntry(null);
       // On to the next animal still to weigh today; with none left, stay on this one.
+      setArrival(null);
       setIndex((prev) => nextPendingIndex(animals, prev) ?? prev);
     } catch (error) {
       if (error instanceof ImplausibleWeightError) {
@@ -111,16 +118,17 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
           </p>
           {/*
             Phones: the search alone; the card is swiped instead, and Anterior and Siguiente stay for screen readers
-            and keyboards, showing up below the search when focused. Wider screens: the search between them.
+            and keyboards, showing up below the search when focused. A narrow window used with a mouse keeps them
+            below the search, as the mouse cannot swipe. Wider screens: the search between them.
           */}
           <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             <div className="col-span-2 sm:order-2 sm:col-span-1">
               <TagSearch animals={animals} onPick={jumpTo} />
             </div>
-            <NavButton className="sm:order-1" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+            <NavButton className="sm:order-1" disabled={index === 0} onClick={() => moveTo(index - 1)}>
               <span aria-hidden="true">←</span> Anterior
             </NavButton>
-            <NavButton className="sm:order-3" disabled={index === animals.length - 1} onClick={() => setIndex((i) => i + 1)}>
+            <NavButton className="sm:order-3" disabled={index === animals.length - 1} onClick={() => moveTo(index + 1)}>
               Siguiente <span aria-hidden="true">→</span>
             </NavButton>
           </div>
@@ -142,7 +150,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
               <AnimalCard animal={animal} tagRef={tagOnCard} />
             </div>
           </div>
-          <p aria-hidden="true" className="text-center text-xs font-semibold text-ink-muted sm:hidden">
+          <p aria-hidden="true" className="hidden text-center text-xs font-semibold text-ink-muted max-sm:pointer-coarse:block">
             ← Deslizá la tarjeta para cambiar de animal →
           </p>
         </section>
@@ -170,14 +178,14 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
 
 /**
  * Steps through the line. Sits level with the search field (below its label) and is as tall, for gloved hands.
- * Hidden on phones, where the card is swiped, until it gets the focus.
+ * Hidden on phones, where the card is swiped, until it gets the focus; never with a mouse, which cannot swipe.
  */
 function NavButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-14 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 max-sm:sr-only max-sm:focus:not-sr-only sm:mt-5 ${className}`}
+      className={`inline-flex min-h-14 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 max-sm:pointer-coarse:sr-only max-sm:pointer-coarse:focus:not-sr-only sm:mt-5 ${className}`}
     />
   );
 }

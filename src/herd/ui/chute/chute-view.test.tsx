@@ -156,6 +156,18 @@ describe('ChuteView swipe on the card', () => {
     expect(tagOnCard('130')).toBeInTheDocument();
   });
 
+  it('slides in only the animal a swipe brought, not the same one reached later with the buttons', async () => {
+    const { user } = await renderChute();
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    expect(slidingIn('102')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(slidingIn('102')).toBeNull();
+  });
+
   it('keeps the weight typed for an animal after swiping away and back', async () => {
     const { user } = await renderChute();
     await user.click(screen.getByRole('button', { name: 'Limpiar' }));
