@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { getLotOverview } from '../../application/get-lot-overview';
@@ -114,6 +114,57 @@ describe('ChuteView tag search', () => {
 
     expect(tagOnCard('102')).toBeInTheDocument();
     expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+  });
+});
+
+/** Drags a finger `dx` pixels across `target`, left when negative, and lifts it. */
+function swipe(target: Element, dx: number) {
+  const start = { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 };
+  fireEvent.pointerDown(target, start);
+  fireEvent.pointerMove(target, { ...start, clientX: 200 + dx });
+  fireEvent.pointerUp(target, { ...start, clientX: 200 + dx });
+}
+
+describe('ChuteView swipe on the card', () => {
+  it('moves to the next animal when the card is swiped left, and back when swiped right', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+    expect(tagOnCard('102')).toBeInTheDocument();
+    expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+
+    swipe(tagOnCard('102'), 120);
+    expect(tagOnCard('101')).toBeInTheDocument();
+  });
+
+  it('stays on the animal after a short drag', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -10);
+
+    expect(tagOnCard('101')).toBeInTheDocument();
+  });
+
+  it('stays on the first animal when swiped right, and on the last when swiped left', async () => {
+    const { user, search } = await renderChute();
+
+    swipe(tagOnCard('101'), 120);
+    expect(tagOnCard('101')).toBeInTheDocument();
+
+    await user.type(search, '130{Enter}');
+    swipe(tagOnCard('130'), -120);
+    expect(tagOnCard('130')).toBeInTheDocument();
+  });
+
+  it('keeps the weight typed for an animal after swiping away and back', async () => {
+    const { user } = await renderChute();
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+    await user.click(screen.getByRole('button', { name: '3' }));
+
+    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('102'), 120);
+
+    expect(screen.getByText('3', { selector: 'output' })).toBeInTheDocument();
   });
 });
 

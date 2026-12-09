@@ -149,6 +149,24 @@
   --shadow-lift: var(--sombra-tarjeta);
   --shadow-key: var(--sombra-tecla);
   --shadow-dialog: var(--sombra-dialogo);
+
+  /* The animal a swipe brings into the chute slides in from the side it was swiped from. */
+  --animate-arrive-from-right: arrive-from-right 180ms ease-out;
+  --animate-arrive-from-left: arrive-from-left 180ms ease-out;
+
+  @keyframes arrive-from-right {
+    from {
+      transform: translateX(30%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes arrive-from-left {
+    from {
+      transform: translateX(-30%);
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
