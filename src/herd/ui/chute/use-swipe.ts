@@ -1,0 +1,77 @@
+import { useRef, useState, type PointerEvent } from 'react';
+
+/** Share of the card's width a finger has to drag it to change animal, and the least distance whatever the width. */
+const SHARE_OF_WIDTH = 0.25;
+const MIN_DISTANCE_PX = 60;
+/** A quick flick changes animal too, as long as it covers a few fingertips. */
+const FLICK_SPEED_PX_PER_MS = 0.5;
+const FLICK_MIN_PX = 30;
+/** With no animal on that side, the card gives only a little, to show there is nothing there. */
+const EDGE_RESISTANCE = 0.3;
+
+export type SwipeDirection = 'previous' | 'next';
+
+interface SwipeOptions {
+  canPrevious: boolean;
+  canNext: boolean;
+  onSwipe(direction: SwipeDirection): void;
+}
+
+interface Drag {
+  pointerId: number;
+  x: number;
+  startedAt: number;
+  width: number;
+}
+
+/**
+ * Horizontal swipe for touch and pen; the mouse keeps selecting text. Vertical scrolling stays with the browser
+ * (the element needs `touch-action: pan-y`), which cancels the drag when the finger goes up or down.
+ */
+export function useSwipe({ canPrevious, canNext, onSwipe }: SwipeOptions) {
+  const drag = useRef<Drag | null>(null);
+  const [offsetPx, setOffsetPx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  const allowed = (dx: number) => (dx > 0 ? canPrevious : canNext);
+
+  const end = () => {
+    drag.current = null;
+    setDragging(false);
+    setOffsetPx(0);
+  };
+
+  const handlers = {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      if (event.pointerType === 'mouse' || drag.current) return;
+      drag.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        startedAt: performance.now(),
+        width: event.currentTarget.getBoundingClientRect().width,
+      };
+      setDragging(true);
+    },
+    onPointerMove(event: PointerEvent<HTMLElement>) {
+      if (drag.current?.pointerId !== event.pointerId) return;
+      const dx = event.clientX - drag.current.x;
+      setOffsetPx(allowed(dx) ? dx : dx * EDGE_RESISTANCE);
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      const started = drag.current;
+      if (started?.pointerId !== event.pointerId) return;
+      end();
+      const dx = event.clientX - started.x;
+      const distance = Math.abs(dx);
+      const speed = distance / Math.max(performance.now() - started.startedAt, 1);
+      const farEnough = distance >= Math.max(MIN_DISTANCE_PX, started.width * SHARE_OF_WIDTH);
+      const flicked = distance >= FLICK_MIN_PX && speed >= FLICK_SPEED_PX_PER_MS;
+      if ((farEnough || flicked) && allowed(dx)) onSwipe(dx > 0 ? 'previous' : 'next');
+    },
+    onPointerCancel(event: PointerEvent<HTMLElement>) {
+      if (drag.current?.pointerId === event.pointerId) end();
+    },
+  };
+
+  return { offsetPx, dragging, handlers };
+}

@@ -9,6 +9,7 @@ import { DayProgress } from './day-progress';
 import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
 import { nextPendingIndex } from './pending-weighings';
 import { TagSearch } from './tag-search';
+import { useSwipe } from './use-swipe';
 import { nudge, pressKey, suggest, toKg, type Key, type WeightInput } from './weight-input';
 import { WeightKeypad } from './weight-keypad';
 
@@ -29,11 +30,36 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const [flagged, setFlagged] = useState<{ animalId: string; text: string; verdict: PlausibilityVerdict } | null>(null);
   // The tag on the card, focused after a jump so the operator (and a screen reader) lands on the animal.
   const tagOnCard = useRef<HTMLParagraphElement>(null);
+  // The animal a swipe brought in, and the side it slides in from. Any other way of moving shows it in place.
+  const [arrival, setArrival] = useState<{ animalId: string; from: 'left' | 'right' } | null>(null);
+
+  // Bumped on every jump; the focus moves after rendering, once the card for the picked animal is mounted.
+  const [jumps, setJumps] = useState(0);
+
+  // Moving by any means but a swipe: the animal shows in place, even one a swipe brought in before.
+  const moveTo = (target: number) => {
+    setArrival(null);
+    setIndex(target);
+  };
 
   const jumpTo = (picked: AnimalOverview) => {
-    setIndex(animals.indexOf(picked));
-    tagOnCard.current?.focus();
+    moveTo(animals.indexOf(picked));
+    setJumps((count) => count + 1);
   };
+
+  useEffect(() => {
+    if (jumps) tagOnCard.current?.focus();
+  }, [jumps]);
+
+  const swipe = useSwipe({
+    canPrevious: index > 0,
+    canNext: index < animals.length - 1,
+    onSwipe(direction) {
+      const target = direction === 'next' ? index + 1 : index - 1;
+      setArrival({ animalId: animals[target].id, from: direction === 'next' ? 'right' : 'left' });
+      setIndex(target);
+    },
+  });
 
   useEffect(() => {
     if (!notice) return;
@@ -56,6 +82,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
       setNotice({ kind: 'success', text: `Caravana #${saved.tag} registrada: ${formatWeight(saved.weightKg)}` });
       setEntry(null);
       // On to the next animal still to weigh today; with none left, stay on this one.
+      setArrival(null);
       setIndex((prev) => nextPendingIndex(animals, prev) ?? prev);
     } catch (error) {
       if (error instanceof ImplausibleWeightError) {
@@ -89,19 +116,43 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
             Animal {index + 1} de {animals.length} en manga
             <span className="sr-only">, caravana #{animal.tag}</span>
           </p>
-          {/* Phones: the search on its own row, Anterior and Siguiente below it. Wider screens: the search between them. */}
+          {/*
+            Phones: the search alone; the card is swiped instead, and Anterior and Siguiente stay for screen readers
+            and keyboards, showing up below the search when focused. A narrow window used with a mouse keeps them
+            below the search, as the mouse cannot swipe. Wider screens: the search between them.
+          */}
           <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             <div className="col-span-2 sm:order-2 sm:col-span-1">
               <TagSearch animals={animals} onPick={jumpTo} />
             </div>
-            <NavButton className="sm:order-1" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>
+            <NavButton className="sm:order-1" disabled={index === 0} onClick={() => moveTo(index - 1)}>
               <span aria-hidden="true">←</span> Anterior
             </NavButton>
-            <NavButton className="sm:order-3" disabled={index === animals.length - 1} onClick={() => setIndex((i) => i + 1)}>
+            <NavButton className="sm:order-3" disabled={index === animals.length - 1} onClick={() => moveTo(index + 1)}>
               Siguiente <span aria-hidden="true">→</span>
             </NavButton>
           </div>
-          <AnimalCard animal={animal} tagRef={tagOnCard} />
+          <div
+            {...swipe.handlers}
+            style={{ transform: swipe.offsetPx ? `translateX(${swipe.offsetPx}px)` : undefined }}
+            className={`touch-pan-y ${swipe.dragging ? 'select-none' : 'motion-safe:transition-transform'}`}
+          >
+            <div
+              key={animal.id}
+              className={
+                arrival?.animalId === animal.id
+                  ? arrival.from === 'right'
+                    ? 'motion-safe:animate-arrive-from-right'
+                    : 'motion-safe:animate-arrive-from-left'
+                  : undefined
+              }
+            >
+              <AnimalCard animal={animal} tagRef={tagOnCard} />
+            </div>
+          </div>
+          <p aria-hidden="true" className="hidden text-center text-xs font-semibold text-ink-muted max-sm:pointer-coarse:block">
+            ← Deslizá la tarjeta para cambiar de animal →
+          </p>
         </section>
 
         <WeightKeypad
@@ -125,13 +176,16 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   );
 }
 
-/** Steps through the line. Sits level with the search field (below its label) and is as tall, for gloved hands. */
+/**
+ * Steps through the line. Sits level with the search field (below its label) and is as tall, for gloved hands.
+ * Hidden on phones, where the card is swiped, until it gets the focus; never with a mouse, which cannot swipe.
+ */
 function NavButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       {...props}
-      className={`inline-flex min-h-14 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 sm:mt-5 ${className}`}
+      className={`inline-flex min-h-14 items-center justify-center gap-1 whitespace-nowrap rounded-control border border-outline-soft bg-surface-low px-4 font-headline font-semibold text-ink transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-50 max-sm:pointer-coarse:sr-only max-sm:pointer-coarse:focus:not-sr-only sm:mt-5 ${className}`}
     />
   );
 }

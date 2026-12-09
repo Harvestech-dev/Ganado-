@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { getLotOverview } from '../../application/get-lot-overview';
@@ -114,6 +114,96 @@ describe('ChuteView tag search', () => {
 
     expect(tagOnCard('102')).toBeInTheDocument();
     expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+  });
+});
+
+/** Drags a finger `dx` pixels across `target`, left when negative, and lifts it. */
+function swipe(target: Element, dx: number) {
+  const start = { pointerId: 1, pointerType: 'touch', clientX: 200, clientY: 300 };
+  fireEvent.pointerDown(target, start);
+  fireEvent.pointerMove(target, { ...start, clientX: 200 + dx });
+  fireEvent.pointerUp(target, { ...start, clientX: 200 + dx });
+}
+
+describe('ChuteView swipe on the card', () => {
+  it('moves to the next animal when the card is swiped left, and back when swiped right', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+    expect(tagOnCard('102')).toBeInTheDocument();
+    expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+
+    swipe(tagOnCard('102'), 120);
+    expect(tagOnCard('101')).toBeInTheDocument();
+  });
+
+  it('stays on the animal after a short drag', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -10);
+
+    expect(tagOnCard('101')).toBeInTheDocument();
+  });
+
+  it('stays on the first animal when swiped right, and on the last when swiped left', async () => {
+    const { user, search } = await renderChute();
+
+    swipe(tagOnCard('101'), 120);
+    expect(tagOnCard('101')).toBeInTheDocument();
+
+    await user.type(search, '130{Enter}');
+    swipe(tagOnCard('130'), -120);
+    expect(tagOnCard('130')).toBeInTheDocument();
+  });
+
+  it('slides in only the animal a swipe brought, not the same one reached later with the buttons', async () => {
+    const { user } = await renderChute();
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    expect(slidingIn('102')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(slidingIn('102')).toBeNull();
+  });
+
+  it('shows in place an animal a swipe brought, when the tag search jumps back to it', async () => {
+    const { user, search } = await renderChute();
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    await user.type(search, '120{Enter}');
+    await user.type(search, '102{Enter}');
+
+    expect(slidingIn('102')).toBeNull();
+  });
+
+  it('shows in place an animal a swipe brought, when saving moves back to it', async () => {
+    // Only #104 and #105 are pending; saving does not reload the line, so #104 stays pending after it is saved.
+    const { user } = await renderChute({}, (animal) => ({ ...animal, weighedToday: !['104', '105'].includes(animal.tag) }));
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('102'), -120);
+    swipe(tagOnCard('103'), -120);
+    await user.click(saveButton());
+    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
+    await user.click(saveButton());
+    expect(await screen.findByText(/^Caravana #105 registrada/)).toBeInTheDocument();
+
+    expect(slidingIn('104')).toBeNull();
+  });
+
+  it('keeps the weight typed for an animal after swiping away and back', async () => {
+    const { user } = await renderChute();
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+    await user.click(screen.getByRole('button', { name: '3' }));
+
+    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('102'), 120);
+
+    expect(screen.getByText('3', { selector: 'output' })).toBeInTheDocument();
   });
 });
 
