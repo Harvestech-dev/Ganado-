@@ -168,6 +168,33 @@ describe('ChuteView swipe on the card', () => {
     expect(slidingIn('102')).toBeNull();
   });
 
+  it('shows in place an animal a swipe brought, when the tag search jumps back to it', async () => {
+    const { user, search } = await renderChute();
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    await user.type(search, '120{Enter}');
+    await user.type(search, '102{Enter}');
+
+    expect(slidingIn('102')).toBeNull();
+  });
+
+  it('shows in place an animal a swipe brought, when saving moves back to it', async () => {
+    // Only #104 and #105 are pending; saving does not reload the line, so #104 stays pending after it is saved.
+    const { user } = await renderChute({}, (animal) => ({ ...animal, weighedToday: !['104', '105'].includes(animal.tag) }));
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+
+    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('102'), -120);
+    swipe(tagOnCard('103'), -120);
+    await user.click(saveButton());
+    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
+    await user.click(saveButton());
+    expect(await screen.findByText(/^Caravana #105 registrada/)).toBeInTheDocument();
+
+    expect(slidingIn('104')).toBeNull();
+  });
+
   it('keeps the weight typed for an animal after swiping away and back', async () => {
     const { user } = await renderChute();
     await user.click(screen.getByRole('button', { name: 'Limpiar' }));
