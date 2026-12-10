@@ -4,7 +4,8 @@ import { InvalidWeightError } from '../../domain/weighing';
 import type { AnimalOverview } from '../../application/animal-overview';
 import { ImplausibleWeightError, type RegisteredWeighing, type RegisterWeighingCommand } from '../../application/register-weighing';
 import { formatWeight } from '../../../shared/ui/format';
-import { AnimalCard } from './animal-card';
+import { AnimalMetrics } from './animal-card';
+import { AnimalDeck, type DeckArrival, type LeavingCard } from './animal-deck';
 import { DayProgress } from './day-progress';
 import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
 import { nextPendingIndex } from './pending-weighings';
@@ -30,8 +31,10 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const [flagged, setFlagged] = useState<{ animalId: string; text: string; verdict: PlausibilityVerdict } | null>(null);
   // The tag on the card, focused after a jump so the operator (and a screen reader) lands on the animal.
   const tagOnCard = useRef<HTMLParagraphElement>(null);
-  // The animal a swipe brought in, and the side it slides in from. Any other way of moving shows it in place.
-  const [arrival, setArrival] = useState<{ animalId: string; from: 'left' | 'right' } | null>(null);
+  // The animal a swipe brought on top of the deck, and which way. Any other way of moving shows it in place.
+  const [arrival, setArrival] = useState<{ animalId: string; via: DeckArrival } | null>(null);
+  // The card a swipe to the next animal sent flying off the deck, until its animation ends.
+  const [leaving, setLeaving] = useState<LeavingCard | null>(null);
 
   // Bumped on every jump; the focus moves after rendering, once the card for the picked animal is mounted.
   const [jumps, setJumps] = useState(0);
@@ -39,6 +42,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   // Moving by any means but a swipe: the animal shows in place, even one a swipe brought in before.
   const moveTo = (target: number) => {
     setArrival(null);
+    setLeaving(null);
     setIndex(target);
   };
 
@@ -54,9 +58,10 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const swipe = useSwipe({
     canPrevious: index > 0,
     canNext: index < animals.length - 1,
-    onSwipe(direction) {
+    onSwipe(direction, offsetPx) {
       const target = direction === 'next' ? index + 1 : index - 1;
-      setArrival({ animalId: animals[target].id, from: direction === 'next' ? 'right' : 'left' });
+      setArrival({ animalId: animals[target].id, via: direction });
+      setLeaving(direction === 'next' ? { animal: animals[index], offsetPx } : null);
       setIndex(target);
     },
   });
@@ -83,6 +88,7 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
       setEntry(null);
       // On to the next animal still to weigh today; with none left, stay on this one.
       setArrival(null);
+      setLeaving(null);
       setIndex((prev) => nextPendingIndex(animals, prev) ?? prev);
     } catch (error) {
       if (error instanceof ImplausibleWeightError) {
@@ -132,27 +138,22 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
               Siguiente <span aria-hidden="true">→</span>
             </NavButton>
           </div>
-          <div
-            {...swipe.handlers}
-            style={{ transform: swipe.offsetPx ? `translateX(${swipe.offsetPx}px)` : undefined }}
-            className={`touch-pan-y ${swipe.dragging ? 'select-none' : 'motion-safe:transition-transform'}`}
-          >
-            <div
-              key={animal.id}
-              className={
-                arrival?.animalId === animal.id
-                  ? arrival.from === 'right'
-                    ? 'motion-safe:animate-arrive-from-right'
-                    : 'motion-safe:animate-arrive-from-left'
-                  : undefined
-              }
-            >
-              <AnimalCard animal={animal} tagRef={tagOnCard} />
-            </div>
-          </div>
+          <AnimalDeck
+            animal={animal}
+            tagRef={tagOnCard}
+            next={animals[index + 1]}
+            waiting={animals.length - 1 - index}
+            offsetPx={swipe.offsetPx}
+            dragging={swipe.dragging}
+            swipeHandlers={swipe.handlers}
+            arrival={arrival?.animalId === animal.id ? arrival.via : null}
+            leaving={leaving}
+            onLeft={() => setLeaving(null)}
+          />
           <p aria-hidden="true" className="hidden text-center text-xs font-semibold text-ink-muted max-sm:pointer-coarse:block">
             ← Deslizá la tarjeta para cambiar de animal →
           </p>
+          <AnimalMetrics animal={animal} />
         </section>
 
         <WeightKeypad

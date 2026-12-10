@@ -14,7 +14,8 @@ export type SwipeDirection = 'previous' | 'next';
 interface SwipeOptions {
   canPrevious: boolean;
   canNext: boolean;
-  onSwipe(direction: SwipeDirection): void;
+  /** `offsetPx` is where the finger left the card, so its exit can start from there. */
+  onSwipe(direction: SwipeDirection, offsetPx: number): void;
 }
 
 interface Drag {
@@ -66,7 +67,7 @@ export function useSwipe({ canPrevious, canNext, onSwipe }: SwipeOptions) {
       const speed = distance / Math.max(performance.now() - started.startedAt, 1);
       const farEnough = distance >= Math.max(MIN_DISTANCE_PX, started.width * SHARE_OF_WIDTH);
       const flicked = distance >= FLICK_MIN_PX && speed >= FLICK_SPEED_PX_PER_MS;
-      if ((farEnough || flicked) && allowed(dx)) onSwipe(dx > 0 ? 'previous' : 'next');
+      if ((farEnough || flicked) && allowed(dx)) onSwipe(dx > 0 ? 'previous' : 'next', dx);
     },
     onPointerCancel(event: PointerEvent<HTMLElement>) {
       if (drag.current?.pointerId === event.pointerId) end();
