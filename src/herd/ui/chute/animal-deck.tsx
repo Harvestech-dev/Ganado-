@@ -75,13 +75,17 @@ export function AnimalDeck({ animal, tagRef, next, waiting, offsetPx, dragging, 
         );
       })}
 
+      {/*
+        Keyed by animal: each animal gets a fresh card, upright where it belongs. Reusing the dragged one would
+        make the animal a swipe brought glide back from where the finger left it, instead of rising from the deck.
+      */}
       <div
+        key={animal.id}
         {...swipeHandlers}
         className={`relative z-10 origin-bottom touch-pan-y ${dragging ? 'select-none' : settle}`}
         style={{ transform: offsetPx ? `translateX(${offsetPx}px) rotate(${tilt(offsetPx)}deg)` : undefined }}
       >
         <div
-          key={animal.id}
           className={
             arrival === 'next' ? 'motion-safe:animate-deck-rise' : arrival === 'previous' ? 'motion-safe:animate-deck-return' : undefined
           }
@@ -96,7 +100,8 @@ export function AnimalDeck({ animal, tagRef, next, waiting, offsetPx, dragging, 
           data-testid="deck-leaving"
           inert
           aria-hidden="true"
-          onAnimationEnd={onLeft}
+          // Only its own flight ends it; animations inside the card bubble up here too.
+          onAnimationEnd={(event) => event.target === event.currentTarget && onLeft()}
           className="pointer-events-none absolute inset-x-0 top-0 z-20 origin-bottom motion-safe:animate-deck-leave motion-reduce:hidden"
           style={{ '--deck-from-x': `${leaving.offsetPx}px`, '--deck-from-tilt': `${tilt(leaving.offsetPx)}deg` } as CSSProperties}
         >

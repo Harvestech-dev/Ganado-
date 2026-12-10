@@ -34,8 +34,14 @@ async function renderChute(retag: Record<string, string> = {}, adjust = (animal:
 
 const saveButton = () => screen.getByRole('button', { name: /^Guardar y pasar al siguiente/ });
 
-/** The tag on the card on top of the deck; a card flying off after a swipe is inert and does not count. */
-const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p', ignore: '[inert] *, script, style' });
+/**
+ * Text queries for the card on top of the deck. The cards waiting behind and the one flying off repeat a card's
+ * text as inert decoration, so any query for what a card says goes through this option.
+ */
+const ON_TOP = { ignore: '[inert] *, script, style' };
+
+/** The tag on the card on top of the deck. */
+const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p', ...ON_TOP });
 
 /** The cards peeking behind the one on top, one per animal waiting next in line. */
 const waitingCards = () => screen.queryAllByTestId('deck-waiting');
@@ -245,6 +251,27 @@ describe('ChuteView swipe on the card', () => {
     expect(leavingCard()).not.toBeInTheDocument();
   });
 
+  it('keeps the card flying off while an animation inside it ends, and drops it when its own ends', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+    endAnimation(within(leavingCard()!).getByText('#101'));
+    expect(leavingCard()).toBeInTheDocument();
+
+    endAnimation(leavingCard()!);
+    expect(leavingCard()).not.toBeInTheDocument();
+  });
+
+  it('puts the animal a swipe brought on a fresh card, not on the one still holding the drag', async () => {
+    await renderChute();
+    // A fresh card starts upright where it belongs; the dragged one would glide back from where the finger left it.
+    const dragged = tagOnCard('101').closest('.touch-pan-y');
+
+    swipe(tagOnCard('101'), -120);
+
+    expect(tagOnCard('102').closest('.touch-pan-y')).not.toBe(dragged);
+  });
+
   it('drops the card flying off as soon as the operator moves another way', async () => {
     const { user } = await renderChute();
 
@@ -291,13 +318,13 @@ describe('ChuteView weighings of the day', () => {
   it('says on the card whether the animal was weighed today, with its weight, or is still pending', async () => {
     const { user, animals } = await renderChute();
 
-    expect(screen.getByText(`Pesado hoy · ${formatWeight(animals[0].currentWeightKg)}`)).toBeInTheDocument();
+    expect(screen.getByText(`Pesado hoy · ${formatWeight(animals[0].currentWeightKg)}`, ON_TOP)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     expect(tagOnCard('104')).toBeInTheDocument();
-    expect(screen.getByText('Pendiente de pesar hoy', { ignore: '[inert] *, script, style' })).toBeInTheDocument();
+    expect(screen.getByText('Pendiente de pesar hoy', ON_TOP)).toBeInTheDocument();
   });
 
   it('moves to the next animal still pending after saving, skipping the ones weighed today', async () => {
