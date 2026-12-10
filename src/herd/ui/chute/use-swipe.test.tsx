@@ -45,10 +45,10 @@ describe('useSwipe', () => {
     expect(onSwipe).not.toHaveBeenCalled();
 
     drag(card, -210, 1000);
-    expect(onSwipe).toHaveBeenCalledExactlyOnceWith('next');
+    expect(onSwipe).toHaveBeenCalledExactlyOnceWith('next', -210);
 
     drag(card, 210, 1000);
-    expect(onSwipe).toHaveBeenLastCalledWith('previous');
+    expect(onSwipe).toHaveBeenLastCalledWith('previous', 210);
   });
 
   it('changes animal on a quick flick of a few fingertips, not on a slow one', () => {
@@ -58,7 +58,7 @@ describe('useSwipe', () => {
     expect(onSwipe).not.toHaveBeenCalled();
 
     drag(card, -40, 50);
-    expect(onSwipe).toHaveBeenCalledExactlyOnceWith('next');
+    expect(onSwipe).toHaveBeenCalledExactlyOnceWith('next', -40);
   });
 
   it('ignores the mouse', () => {

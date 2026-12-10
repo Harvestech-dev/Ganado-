@@ -34,7 +34,14 @@ async function renderChute(retag: Record<string, string> = {}, adjust = (animal:
 
 const saveButton = () => screen.getByRole('button', { name: /^Guardar y pasar al siguiente/ });
 
-const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p' });
+/** The tag on the card on top of the deck; a card flying off after a swipe is inert and does not count. */
+const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p', ignore: '[inert] *, script, style' });
+
+/** The cards peeking behind the one on top, one per animal waiting next in line. */
+const waitingCards = () => screen.queryAllByTestId('deck-waiting');
+
+/** The card a swipe to the next animal sends flying off the deck. */
+const leavingCard = () => screen.queryByTestId('deck-leaving');
 
 describe('ChuteView tag search', () => {
   it('jumps straight to the tag typed when Enter is pressed, and empties the field', async () => {
@@ -125,6 +132,15 @@ function swipe(target: Element, dx: number) {
   fireEvent.pointerUp(target, { ...start, clientX: 200 + dx });
 }
 
+/**
+ * Ends the CSS animation on `element`. Without AnimationEvent, as in jsdom, React listens for the prefixed
+ * webkitAnimationEnd instead of animationend, so both are sent.
+ */
+function endAnimation(element: Element) {
+  fireEvent.animationEnd(element);
+  fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }));
+}
+
 describe('ChuteView swipe on the card', () => {
   it('moves to the next animal when the card is swiped left, and back when swiped right', async () => {
     await renderChute();
@@ -158,7 +174,7 @@ describe('ChuteView swipe on the card', () => {
 
   it('slides in only the animal a swipe brought, not the same one reached later with the buttons', async () => {
     const { user } = await renderChute();
-    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
 
     swipe(tagOnCard('101'), -120);
     expect(slidingIn('102')).not.toBeNull();
@@ -170,7 +186,7 @@ describe('ChuteView swipe on the card', () => {
 
   it('shows in place an animal a swipe brought, when the tag search jumps back to it', async () => {
     const { user, search } = await renderChute();
-    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
 
     swipe(tagOnCard('101'), -120);
     await user.type(search, '120{Enter}');
@@ -182,7 +198,7 @@ describe('ChuteView swipe on the card', () => {
   it('shows in place an animal a swipe brought, when saving moves back to it', async () => {
     // Only #104 and #105 are pending; saving does not reload the line, so #104 stays pending after it is saved.
     const { user } = await renderChute({}, (animal) => ({ ...animal, weighedToday: !['104', '105'].includes(animal.tag) }));
-    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-arrive"]');
+    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
 
     swipe(tagOnCard('101'), -120);
     swipe(tagOnCard('102'), -120);
@@ -193,6 +209,60 @@ describe('ChuteView swipe on the card', () => {
     expect(await screen.findByText(/^Caravana #105 registrada/)).toBeInTheDocument();
 
     expect(slidingIn('104')).toBeNull();
+  });
+
+  it('stacks up to two animals waiting behind the card, fewer at the end of the line', async () => {
+    const { user, search } = await renderChute();
+    expect(waitingCards()).toHaveLength(2);
+
+    await user.type(search, '129{Enter}');
+    expect(waitingCards()).toHaveLength(1);
+
+    await user.type(search, '130{Enter}');
+    expect(waitingCards()).toHaveLength(0);
+  });
+
+  it('shows the next animal on the first card waiting, so a drag reveals it, out of reach of the focus and screen readers', async () => {
+    await renderChute();
+
+    const [first, second] = waitingCards();
+    expect(within(first).getByText('#102')).toBeInTheDocument();
+    expect(first).toHaveAttribute('inert');
+    expect(first).toHaveAttribute('aria-hidden', 'true');
+    expect(second).toBeEmptyDOMElement();
+  });
+
+  it('flies the card that was on top off the deck after a swipe to the next animal, then drops it', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+
+    const leaving = leavingCard()!;
+    expect(within(leaving).getByText('#101')).toBeInTheDocument();
+    expect(leaving).toHaveAttribute('inert');
+    expect(leaving).toHaveAttribute('aria-hidden', 'true');
+    endAnimation(leaving);
+    expect(leavingCard()).not.toBeInTheDocument();
+  });
+
+  it('drops the card flying off as soon as the operator moves another way', async () => {
+    const { user } = await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    expect(leavingCard()).not.toBeInTheDocument();
+  });
+
+  it('brings the previous animal back on top of the deck, with no card flying off', async () => {
+    await renderChute();
+
+    swipe(tagOnCard('101'), -120);
+    endAnimation(leavingCard()!);
+    swipe(tagOnCard('102'), 120);
+
+    expect(tagOnCard('101').closest('[class*="animate-deck-return"]')).not.toBeNull();
+    expect(leavingCard()).not.toBeInTheDocument();
   });
 
   it('keeps the weight typed for an animal after swiping away and back', async () => {
@@ -227,7 +297,7 @@ describe('ChuteView weighings of the day', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     expect(tagOnCard('104')).toBeInTheDocument();
-    expect(screen.getByText('Pendiente de pesar hoy')).toBeInTheDocument();
+    expect(screen.getByText('Pendiente de pesar hoy', { ignore: '[inert] *, script, style' })).toBeInTheDocument();
   });
 
   it('moves to the next animal still pending after saving, skipping the ones weighed today', async () => {

@@ -15,31 +15,45 @@ function MetricTile({ label, value, caption }: { label: string; value: string; c
   );
 }
 
-/** `tagRef` lets the chute move the focus to the tag after a jump; the tag is focusable only from code. */
-export function AnimalCard({ animal, tagRef }: { animal: AnimalOverview; tagRef?: Ref<HTMLParagraphElement> }) {
+/**
+ * The animal's tag card, the one the chute stacks in a deck.
+ * `tagRef` lets the chute move the focus to the tag after a jump; the tag is focusable only from code.
+ */
+export function AnimalCard({
+  animal,
+  tagRef,
+  className = '',
+}: {
+  animal: AnimalOverview;
+  tagRef?: Ref<HTMLParagraphElement>;
+  className?: string;
+}) {
   return (
-    <div className="space-y-3">
-      <div className="space-y-2 rounded-control border border-l-[6px] border-outline-soft border-l-primary bg-surface-low p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</span>
-          <StatusBadge status={animal.status} />
-        </div>
-        <p ref={tagRef} tabIndex={-1} className="font-mono text-6xl font-bold leading-none tabular-nums">
-          #{animal.tag}
-        </p>
-        {animal.breed && <p className="font-headline text-xs font-semibold text-ink-muted">{animal.breed}</p>}
-        <WeighedTodayState animal={animal} />
+    <div className={`space-y-2 rounded-control border border-l-[6px] border-outline-soft border-l-primary bg-surface-low p-4 sm:p-6 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">Caravana</span>
+        <StatusBadge status={animal.status} />
       </div>
+      <p ref={tagRef} tabIndex={-1} className="font-mono text-6xl font-bold leading-none tabular-nums">
+        #{animal.tag}
+      </p>
+      {animal.breed && <p className="font-headline text-xs font-semibold text-ink-muted">{animal.breed}</p>}
+      <WeighedTodayState animal={animal} />
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <MetricTile
-          label="Último peso"
-          value={formatWeight(animal.currentWeightKg)}
-          caption={formatDate(animal.lastWeighedAt)}
-        />
-        <MetricTile label="Esperado hoy" value={formatWeight(roundToHalfKg(animal.projectedWeightTodayKg))} caption="Según meta del lote" />
-        <MetricTile label="GDP último período" value={formatGain(animal.dailyGainKg)} />
-      </div>
+/** The animal's weights and gain, below its card. */
+export function AnimalMetrics({ animal }: { animal: AnimalOverview }) {
+  return (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <MetricTile
+        label="Último peso"
+        value={formatWeight(animal.currentWeightKg)}
+        caption={formatDate(animal.lastWeighedAt)}
+      />
+      <MetricTile label="Esperado hoy" value={formatWeight(roundToHalfKg(animal.projectedWeightTodayKg))} caption="Según meta del lote" />
+      <MetricTile label="GDP último período" value={formatGain(animal.dailyGainKg)} />
     </div>
   );
 }

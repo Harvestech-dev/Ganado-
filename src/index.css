@@ -150,20 +150,33 @@
   --shadow-key: var(--sombra-tecla);
   --shadow-dialog: var(--sombra-dialogo);
 
-  /* The animal a swipe brings into the chute slides in from the side it was swiped from. */
-  --animate-arrive-from-right: arrive-from-right 180ms ease-out;
-  --animate-arrive-from-left: arrive-from-left 180ms ease-out;
+  /*
+    The chute's deck of animals. A swipe to the next one flies the top card off from where the finger left it,
+    while the next card rises from the deck; a swipe back returns the previous card on top, from the left.
+  */
+  --animate-deck-leave: deck-leave 260ms ease-in forwards;
+  --animate-deck-rise: deck-rise 220ms ease-out;
+  --animate-deck-return: deck-return 260ms ease-out;
 
-  @keyframes arrive-from-right {
+  @keyframes deck-leave {
     from {
-      transform: translateX(30%);
+      transform: translateX(var(--deck-from-x, 0)) rotate(var(--deck-from-tilt, 0));
+    }
+    to {
+      transform: translateX(-130%) rotate(-18deg);
       opacity: 0;
     }
   }
 
-  @keyframes arrive-from-left {
+  @keyframes deck-rise {
     from {
-      transform: translateX(-30%);
+      transform: translateY(10px) scale(0.95);
+    }
+  }
+
+  @keyframes deck-return {
+    from {
+      transform: translateX(-130%) rotate(-18deg);
       opacity: 0;
     }
   }
