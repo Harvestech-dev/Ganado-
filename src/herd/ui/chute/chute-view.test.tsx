@@ -159,11 +159,14 @@ describe('ChuteView tag on the card', () => {
     const { user } = await renderChute();
 
     await typeTag(user, '104', '12');
-    const pressed = fireEvent.mouseDown(screen.getByRole('button', { name: /^#120/ }));
+    const match = screen.getByRole('button', { name: /^#120/ });
 
     // fireEvent returns false when the press's default (moving the focus out of the field) was prevented.
-    expect(pressed).toBe(false);
-    expect(tagField()).toHaveFocus();
+    expect(fireEvent.mouseDown(match)).toBe(false);
+    // With the focus kept, the editor stays open until the click lands, and the click picks the match.
+    fireEvent.mouseUp(match);
+    fireEvent.click(match);
+    expect(tagOnCard('120')).toBeInTheDocument();
   });
 
   it('puts the tag back when the operator taps outside it', async () => {
