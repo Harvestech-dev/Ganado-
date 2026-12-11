@@ -126,12 +126,22 @@ describe('useSwipe', () => {
   it('lets a tap through to the button under the finger, but not the click a drag ends with', () => {
     const { button, onTap } = renderCard();
 
+    // A click a finger makes counts its taps (detail ≥ 1); one from the keyboard or a screen reader counts none.
     drag(button, -150, 1000);
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
     expect(onTap).not.toHaveBeenCalled();
 
     drag(button, 0, 100);
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
+    expect(onTap).toHaveBeenCalledOnce();
+  });
+
+  it('never swallows a click from the keyboard or a screen reader, even right after a drag', () => {
+    const { button, onTap } = renderCard();
+
+    drag(button, -150, 1000);
+    fireEvent.click(button, { detail: 0 });
+
     expect(onTap).toHaveBeenCalledOnce();
   });
 

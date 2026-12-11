@@ -80,7 +80,8 @@ export function useSwipe({ canPrevious, canNext, onSwipe }: SwipeOptions) {
       if (drag.current?.pointerId === event.pointerId) end();
     },
     onClickCapture(event: MouseEvent<HTMLElement>) {
-      if (!swallowClick.current) return;
+      // Only a pointer's click counts taps; one from the keyboard or a screen reader (detail 0) always gets through.
+      if (!swallowClick.current || event.detail === 0) return;
       swallowClick.current = false;
       event.preventDefault();
       event.stopPropagation();

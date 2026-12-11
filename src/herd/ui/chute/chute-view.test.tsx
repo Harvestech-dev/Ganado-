@@ -255,7 +255,8 @@ describe('ChuteView swipe through the pending animals', () => {
 
     // Too short to change animal, long enough not to be a tap.
     swipe(tagOnCard('104'), -20);
-    fireEvent.click(tagOnCard('104'));
+    // The click a finger's drag may end with: a pointer click counts its taps.
+    fireEvent.click(tagOnCard('104'), { detail: 1 });
 
     expect(queryTagField()).not.toBeInTheDocument();
   });

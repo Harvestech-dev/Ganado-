@@ -40,6 +40,10 @@ describe('typeInto', () => {
     expect(typeInto(typed('0,3'), '0,')).toEqual(EMPTY);
   });
 
+  it('deletes the digit before the comma when only the comma was deleted', () => {
+    expect(typeInto(typed('38,5'), '385')).toEqual(typed('3,5'));
+  });
+
   it('ignores anything but digits, such as a comma or a point typed by habit', () => {
     expect(typeInto(typed('38,5'), '38,5,')).toEqual(typed('38,5'));
     expect(typeInto(typed('38,5'), '38,5.')).toEqual(typed('38,5'));

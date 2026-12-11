@@ -55,12 +55,23 @@ function inserted(before: string, after: string): string {
 }
 
 /**
+ * A backspace right after the comma deletes only the comma, which leaves the digits as they were and makes the key
+ * look dead: it deletes the digit before the comma instead.
+ */
+function withoutLoneComma(before: string, raw: string): string {
+  if (raw.length !== before.length - 1 || digitsOf(raw) !== digitsOf(before)) return raw;
+  let at = 0;
+  while (before[at] === raw[at]) at++;
+  return at === 0 ? raw : before.slice(0, at - 1) + before.slice(at + 1);
+}
+
+/**
  * The box after the phone keyboard changed its text to `raw`. Only digits count. Over a value nobody typed,
  * the digits just typed start a new value; a deletion edits the value shown instead.
  */
 export function typeInto(state: WeightInput, raw: string): WeightInput {
   const added = state.source === 'typed' ? '' : digitsOf(inserted(state.text, raw));
-  const digits = (added || digitsOf(raw)).replace(/^0+/, '');
+  const digits = (added || digitsOf(withoutLoneComma(state.text, raw))).replace(/^0+/, '');
   if (digits.length > MAX_DIGITS) return state;
   return { text: fromDigits(digits), source: 'typed' };
 }
