@@ -13,18 +13,35 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
-function Card({ canPrevious = true, canNext = true, onSwipe }: { canPrevious?: boolean; canNext?: boolean; onSwipe(direction: SwipeDirection): void }) {
+function Card({
+  canPrevious = true,
+  canNext = true,
+  onSwipe,
+  onTap,
+}: {
+  canPrevious?: boolean;
+  canNext?: boolean;
+  onSwipe(direction: SwipeDirection): void;
+  onTap(): void;
+}) {
   const { offsetPx, handlers } = useSwipe({ canPrevious, canNext, onSwipe });
-  return <div data-testid="card" data-offset={offsetPx} {...handlers} />;
+  return (
+    <div data-testid="card" data-offset={offsetPx} {...handlers}>
+      <button type="button" onClick={onTap}>
+        #101
+      </button>
+    </div>
+  );
 }
 
-/** Renders an 800px-wide card and returns it with the spy that records each swipe. */
+/** Renders an 800px-wide card and returns it with the spies that record each swipe and each tap on its button. */
 function renderCard(props: { canPrevious?: boolean; canNext?: boolean } = {}) {
   const onSwipe = vi.fn();
-  render(<Card {...props} onSwipe={onSwipe} />);
+  const onTap = vi.fn();
+  render(<Card {...props} onSwipe={onSwipe} onTap={onTap} />);
   const card = screen.getByTestId('card');
   vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ width: CARD_WIDTH_PX } as DOMRect);
-  return { card, onSwipe };
+  return { card, onSwipe, onTap, button: screen.getByRole('button') };
 }
 
 const at = (clientX: number, pointerId = 1, pointerType = 'touch') => ({ pointerId, pointerType, clientX, clientY: 300 });
@@ -104,5 +121,27 @@ describe('useSwipe', () => {
     fireEvent.pointerUp(card, at(100));
 
     expect(onSwipe).not.toHaveBeenCalled();
+  });
+
+  it('lets a tap through to the button under the finger, but not the click a drag ends with', () => {
+    const { button, onTap } = renderCard();
+
+    drag(button, -150, 1000);
+    fireEvent.click(button);
+    expect(onTap).not.toHaveBeenCalled();
+
+    drag(button, 0, 100);
+    fireEvent.click(button);
+    expect(onTap).toHaveBeenCalledOnce();
+  });
+
+  it('lets the next click through when a drag ended with none', () => {
+    const { button, onTap } = renderCard();
+
+    drag(button, -150, 1000);
+
+    fireEvent.pointerDown(button, at(400, 1, 'mouse'));
+    fireEvent.click(button);
+    expect(onTap).toHaveBeenCalledOnce();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, parseDateInput, toDateInput } from './date';
+import { formatDate, formatShortDate, parseDateInput, toDateInput } from './date';
 
 describe('date inputs', () => {
   it('reads "YYYY-MM-DD" as a local calendar day, not UTC', () => {
@@ -17,5 +17,9 @@ describe('date inputs', () => {
 
   it('shows a day the way people read it', () => {
     expect(formatDate(new Date(2026, 11, 6))).toBe('6/12/2026');
+  });
+
+  it('shortens a date to day and month', () => {
+    expect(formatShortDate(new Date(2026, 10, 26))).toBe('26/11');
   });
 });
