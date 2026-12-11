@@ -1,15 +1,15 @@
 import type { AnimalOverview } from '../../application/animal-overview';
 
 interface TagChoicesProps {
-  /** Names the list for screen readers, e.g. "Caravanas pendientes". */
+  /** Names the list for screen readers, e.g. "Caravanas encontradas". */
   label: string;
   animals: AnimalOverview[];
   onPick(animal: AnimalOverview): void;
 }
 
 /**
- * Tags to jump to, as large buttons: the search results and the pending list.
- * An animal already weighed today says so in words, not only in a quieter style, so it reads in sunlight.
+ * Tags to pick, as large buttons. A pending animal is a jump; one already weighed today is a correction,
+ * and says so in words, not only in a quieter style, so it reads in sunlight.
  */
 export function TagChoices({ label, animals, onPick }: TagChoicesProps) {
   return (
@@ -25,7 +25,7 @@ export function TagChoices({ label, animals, onPick }: TagChoicesProps) {
           >
             <span className="font-mono text-xl font-semibold tabular-nums">#{animal.tag}</span>
             {animal.breed && <span className="text-xs font-semibold"> {animal.breed}</span>}
-            {animal.weighedToday && <span className="text-xs font-bold text-positive-ink"> ✓ Pesado hoy</span>}
+            {animal.weighedToday && <span className="text-xs font-bold text-ink"> ✓ Ya pesado hoy · ✎ Corregir</span>}
           </button>
         </li>
       ))}

@@ -1,50 +1,68 @@
 // Editing rules for the chute weight box. Pure functions, so they are tested without a browser.
-import { formatDecimal, parseDecimal } from '../../../shared/ui/number';
-
-export const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'DEL'] as const;
-export type Key = (typeof KEYS)[number] | 'C';
+import { parseDecimal } from '../../../shared/ui/number';
 
 /**
- * Where the value came from: the expected weight nobody touched yet, a ±step adjustment, or keypad typing.
- * Only typed values are extended by the next digit; the others are replaced, so a key is never ignored.
+ * Where the value came from: the weight shown before anyone touched it (the expected one, or the saved one when
+ * correcting), a ±step adjustment, or typing. Only typed values are edited in place; the first digit typed over
+ * any other value starts a new one, so the operator never has to clear the box.
  */
 export type WeightSource = 'suggested' | 'adjusted' | 'typed';
 
 export interface WeightInput {
-  /** What the operator sees, with a comma as decimal separator ("341,5"). */
+  /** What the operator sees, always with one decimal after a comma ("341,5"), or empty. */
   readonly text: string;
   readonly source: WeightSource;
 }
 
 export const EMPTY: WeightInput = { text: '', source: 'typed' };
 
-const MAX_WHOLE_DIGITS = 4;
-const MAX_DECIMALS = 1;
+/** Four whole digits and one decimal: up to 9999,9 kg. */
+const MAX_DIGITS = 5;
 
-const format = (kg: number) => formatDecimal(kg, MAX_DECIMALS);
+const digitsOf = (text: string) => text.replace(/\D/g, '');
+
+/**
+ * The digits typed, read with an implied decimal: the last digit is always the tenths, as on a card terminal.
+ * "3850" reads 385,0 and "385" reads 38,5, so the operator never types a comma.
+ */
+function fromDigits(digits: string): string {
+  const significant = digits.replace(/^0+/, '');
+  if (!significant) return '';
+  const padded = significant.padStart(2, '0');
+  return `${padded.slice(0, -1)},${padded.slice(-1)}`;
+}
+
+const format = (kg: number) => fromDigits(String(Math.round(kg * 10)));
 
 export const toKg = ({ text }: WeightInput) => parseDecimal(text);
 
 export const roundToHalfKg = (kg: number) => Math.round(kg * 2) / 2;
 
+/** Shows a weight before anyone touches it, as it is: the saved one, when correcting a weighing. */
+export const prefill = (kg: number): WeightInput => ({ text: format(kg), source: 'suggested' });
+
 /** Prefills the expected weight, rounded to the nearest half kilo. */
-export const suggest = (expectedKg: number): WeightInput => ({ text: format(roundToHalfKg(expectedKg)), source: 'suggested' });
+export const suggest = (expectedKg: number): WeightInput => prefill(roundToHalfKg(expectedKg));
 
-export function pressKey(state: WeightInput, key: Key): WeightInput {
-  if (key === 'C') return EMPTY;
-  if (key === 'DEL') return { text: state.text.slice(0, -1), source: 'typed' };
+/** What a change added to `before` to give `after`, wherever the caret was. */
+function inserted(before: string, after: string): string {
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  const room = Math.min(before.length, after.length) - prefix;
+  while (suffix < room && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+  return after.slice(prefix, after.length - suffix);
+}
 
-  // The first key typed over a value that was not typed starts a new value instead of appending to it.
-  const text = state.source === 'typed' ? state.text : '';
-  const [whole, decimals] = text.split(',');
-
-  if (key === ',') {
-    if (decimals !== undefined) return { text, source: 'typed' };
-    return { text: text === '' ? '0,' : `${text},`, source: 'typed' };
-  }
-
-  const full = decimals !== undefined ? decimals.length >= MAX_DECIMALS : whole.length >= MAX_WHOLE_DIGITS;
-  return { text: full ? text : text + key, source: 'typed' };
+/**
+ * The box after the phone keyboard changed its text to `raw`. Only digits count. Over a value nobody typed,
+ * the digits just typed start a new value; a deletion edits the value shown instead.
+ */
+export function typeInto(state: WeightInput, raw: string): WeightInput {
+  const added = state.source === 'typed' ? '' : digitsOf(inserted(state.text, raw));
+  const digits = (added || digitsOf(raw)).replace(/^0+/, '');
+  if (digits.length > MAX_DIGITS) return state;
+  return { text: fromDigits(digits), source: 'typed' };
 }
 
 /** Adjusts by a fixed step (e.g. ±0.5 kg). Adjusting counts as confirming the value. */

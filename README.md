@@ -33,7 +33,7 @@ GANADO$ reemplaza la planilla de papel por una aplicación que funciona en el ce
 
 | Pantalla | Para qué sirve |
 |----------|----------------|
-| **Modo manga** | Cargar el peso de cada animal en segundos. Muestra el peso esperado, permite ajustar de a medio kilo y avisa si un número parece un error de tipeo. Al guardar, pasa solo al siguiente animal. |
+| **Modo manga** | Cargar el peso de cada animal en segundos. Muestra el peso esperado, permite ajustar de a medio kilo y avisa si un número parece un error de tipeo. Al guardar, pasa solo al siguiente animal pendiente, y los últimos pesajes quedan a mano para corregirlos. |
 | **Rodeo** | Ver y buscar los animales del lote (por caravana o RFID), dar de alta uno nuevo, consultar su ficha con todas sus pesadas, corregir sus datos y darlo de baja por venta, muerte o transferencia sin perder su historia. |
 | **Dashboard** | Ver el estado del lote: peso promedio, ganancia diaria, animales que necesitan atención y gráficos de evolución. |
 | **Simulador** | Comparar vender hoy contra esperar 15 o 30 días, según el engorde, el costo de alimentación y los precios. Indica qué opción deja más margen. |
@@ -139,11 +139,15 @@ src/
 
 ### Modo manga
 
+- **Solo pendientes:** la fila de la manga tiene solo los animales que faltan pesar hoy. El deslizamiento de la tarjeta, Anterior/Siguiente y el salto por caravana saltean a los ya pesados.
+- **Ir a una caravana:** se toca el número de la tarjeta y se escribe ahí. Enter salta si hay una coincidencia exacta o una sola; Escape o tocar afuera vuelve sin cambiar de animal. Una caravana ya pesada hoy aparece como "Ya pesado hoy · Corregir".
 - **Peso precargado:** el visor arranca con el peso esperado para hoy, redondeado a 0,5 kg y en gris.
-  - La primera tecla lo reemplaza.
+  - Se escribe con el teclado numérico del celular, con **decimal implícito**: el último dígito es el decimal (`3850` = 385,0 kg; `385` = 38,5 kg). No hace falta la coma.
+  - El primer dígito reemplaza el peso precargado. La tecla "Ir" del teclado guarda, igual que el botón.
   - Los botones −0,5 y +0,5 lo ajustan y cuentan como confirmación.
-  - Se acepta un decimal con coma ("341,5").
   - Las reglas de edición están en `src/herd/ui/chute/weight-input.ts`, con tests.
+- **Corregir:** debajo de Guardar están los últimos 3 pesajes del día. "Editar" abre ese animal con su peso guardado; al guardar, el nuevo pesaje del mismo día reemplaza al anterior y se vuelve al pendiente.
+- **Avisos:** el resultado de guardar flota arriba de la pantalla sin mover nada. El de éxito se cierra solo a los 3 segundos; el de error queda hasta que se lo toca.
 - **Pesos poco probables:** el caso de uso `registerWeighing` rechaza un peso que se aleja demasiado del esperado (`ImplausibleWeightError`), salvo que el comando incluya `confirmImplausible`.
   - Es una política intercambiable (`src/herd/domain/weight-plausibility.ts`). Hoy se usa `maxDeviationFromExpected(lot.maxWeightDeviation)`: 15% por defecto, configurable por lote.
   - Otra estrategia, como un rango fijo de kilos, es otra función conectada en `src/app/composition-root.ts`.
@@ -272,7 +276,7 @@ Paleta de campo con dos temas: **Día** (por defecto, el de máximo contraste pa
 | <img src="docs/marca/colores/cuero.svg" alt=""> | `cuero` | `#8B5A2B` | `#D19A62` | Plata: costos, ración, margen. |
 | <img src="docs/marca/colores/campo.svg" alt=""> | `campo` | `#F5F1E8` | `#12150F` | Fondo de página. |
 | <img src="docs/marca/colores/superficie.svg" alt=""> | `superficie` | `#FFFFFF` | `#1B1F17` | Tarjetas y paneles. |
-| <img src="docs/marca/colores/superficie-hundida.svg" alt=""> | `superficie-hundida` | `#EDE7DA` | `#0D0F0B` | Campos de entrada, teclado de manga. |
+| <img src="docs/marca/colores/superficie-hundida.svg" alt=""> | `superficie-hundida` | `#EDE7DA` | `#0D0F0B` | Campos de entrada, visor de peso de la manga. |
 | <img src="docs/marca/colores/tinta.svg" alt=""> | `tinta` | `#1E2419` | `#EDE8DC` | Texto principal. |
 | <img src="docs/marca/colores/tinta-suave.svg" alt=""> | `tinta-suave` | `#545B4D` | `#A9AE9F` | Texto secundario y unidades. |
 | <img src="docs/marca/colores/alambre.svg" alt=""> | `alambre` | `#857F6E` | `#7A8070` | Bordes de controles. |
@@ -304,7 +308,7 @@ Se cargan desde Google Fonts en `index.html`. El texto mínimo es de 13 px, y de
 
 - **Grilla:** de 4 px.
 - **Radios:** `rounded-chip` 6 px, `rounded-control` 10 px (la esquina de la caravana) y `rounded-card` 14 px.
-- **Tamaños de toque:** 48 px como mínimo, 64 px en las teclas y el botón Guardar de la manga.
+- **Tamaños de toque:** 48 px como mínimo, 64 px en los botones ±0,5 y Guardar de la manga. El peso se escribe con el teclado nativo del celular (se trabaja sin guantes).
 - **Sombras:** `shadow-lift` (tarjetas), `shadow-key` (teclas, borde duro que se lee con sol) y `shadow-dialog`.
 - **Íconos:** [Tabler](https://tabler.io/icons) outline, de 24 px.
 
