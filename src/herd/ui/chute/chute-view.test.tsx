@@ -155,6 +155,17 @@ describe('ChuteView tag on the card', () => {
     expect(screen.queryByRole('button', { name: /^#12/ })).not.toBeInTheDocument();
   });
 
+  it('keeps the focus in the tag field when a match is pressed, so a browser that does not focus buttons (Safari) still lands the tap', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    const pressed = fireEvent.mouseDown(screen.getByRole('button', { name: /^#120/ }));
+
+    // fireEvent returns false when the press's default (moving the focus out of the field) was prevented.
+    expect(pressed).toBe(false);
+    expect(tagField()).toHaveFocus();
+  });
+
   it('puts the tag back when the operator taps outside it', async () => {
     const { user } = await renderChute();
 

@@ -108,7 +108,13 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
       <p id={statusId} role="status" className="text-sm font-semibold text-ink-muted empty:hidden">
         {wanted && describeMatches(query.trim(), matches.length, shown.length)}
       </p>
-      {shown.length > 0 && <TagChoices label="Caravanas encontradas" animals={shown} onPick={pick} />}
+      {shown.length > 0 && (
+        // Pressing a match must not take the focus out of the field: Safari never focuses a tapped button, so the
+        // blur would close the editor, and drop the list, before the tap lands on it.
+        <div onMouseDown={(event) => event.preventDefault()}>
+          <TagChoices label="Caravanas encontradas" animals={shown} onPick={pick} />
+        </div>
+      )}
     </div>
   );
 }
