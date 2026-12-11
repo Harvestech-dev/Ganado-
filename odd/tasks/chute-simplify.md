@@ -27,4 +27,5 @@ Route evidence: one screen, the tasks share `chute-view.tsx`; no disjoint parall
 ## Log
 
 - **L1 (2026-12-11)** — "vamos a simplificar mucho más el modo manga, que es el formulario para registrar el peso del animal. Así que te voy a ir pasando las cosas que quiero y andá armando un plan para estos cambios. No toques código antes de comprender 100% lo que busco". Requirements gathered one by one (S1–S5), then: "Listo, eso por ahora... implementemoslo!"
+- **L3 (2026-12-11)** — "un PR con las dos cosas". The deck (PR #21) was already merged into main, so PR #22 holds only 93ced4d and 1e9704a. Gentle AI review approved and acknowledged (lineage review-3d9218858eecb44d).
 - **L2** — Findings: same-day reweighing already corrects (`dailyHistory`), so Editar is a new weighing; `lastWeighedAt` keeps the time, so the history derives from the overview (survives reloads); the domain already allows one decimal; forgetting the trailing 0 is caught by the implausible-weight prompt.
