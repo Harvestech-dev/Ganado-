@@ -1,4 +1,5 @@
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useKeyboardReveal } from './use-keyboard-reveal';
 import type { WeightInput } from './weight-input';
 
 const STEP_KG = 0.5;
@@ -8,7 +9,7 @@ interface WeightEntryProps {
   /** Where the weight shown came from, while nobody touched it (e.g. "Sugerido: esperado hoy"). */
   origin: string;
   submitLabel: string;
-  inputRef: Ref<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
   /** The text the phone keyboard left in the box; the editing rules decide what it means. */
   onType(raw: string): void;
   onNudge(deltaKg: number): void;
@@ -25,9 +26,14 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
   const inputId = useId();
   const originId = useId();
   const untouched = input.source === 'suggested';
+  // The weight box and its save button stay above the phone keyboard: on an iPhone the numeric keyboard has no
+  // key to save, so the button is how the weight is confirmed.
+  const form = useRef<HTMLFormElement>(null);
+  useKeyboardReveal(form, inputRef);
 
   return (
     <form
+      ref={form}
       aria-label="Ingreso de peso"
       noValidate
       onSubmit={(event) => {

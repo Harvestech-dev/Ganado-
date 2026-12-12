@@ -143,7 +143,7 @@ src/
 - **Ir a una caravana:** se toca el número de la tarjeta y se escribe ahí. Enter salta si hay una coincidencia exacta o una sola; Escape o tocar afuera vuelve sin cambiar de animal. Una caravana ya pesada hoy aparece como "Ya pesado hoy · Corregir".
 - **Peso precargado:** el visor arranca con el peso esperado para hoy, redondeado a 0,5 kg y en gris.
   - Se escribe con el teclado numérico del celular, con **decimal implícito**: el último dígito es el decimal (`3850` = 385,0 kg; `385` = 38,5 kg). No hace falta la coma.
-  - El primer dígito reemplaza el peso precargado. La tecla "Ir" del teclado guarda, igual que el botón.
+  - El primer dígito reemplaza el peso precargado. En Android, la tecla "Ir" del teclado guarda, igual que el botón. El teclado numérico del iPhone no tiene esa tecla, así que al abrirse la pantalla se desplaza para dejar el peso y Guardar justo encima del teclado (`use-keyboard-reveal.ts`, con `visualViewport`).
   - Los botones −0,5 y +0,5 lo ajustan y cuentan como confirmación.
   - Las reglas de edición están en `src/herd/ui/chute/weight-input.ts`, con tests.
 - **Corregir:** debajo de Guardar están los últimos 3 pesajes del día. "Editar" abre ese animal con su peso guardado; al guardar, el nuevo pesaje del mismo día reemplaza al anterior y se vuelve al pendiente.
