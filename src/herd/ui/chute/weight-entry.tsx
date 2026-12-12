@@ -19,7 +19,7 @@ interface WeightEntryProps {
 }
 
 /**
- * The weight box, typed on the phone's own numeric keyboard with an implied decimal, between ±0,5 buttons.
+ * The weight box, typed on the phone's own numeric keyboard without a comma (three digits are whole kilos, a fourth is the decimal), between ±0,5 buttons.
  * A form, so the keyboard's Ir key saves as the button does.
  */
 export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNudge, onSubmit, confirmation }: WeightEntryProps) {
@@ -61,7 +61,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
               enterKeyHint="go"
               autoComplete="off"
               value={input.text}
-              placeholder="0,0"
+              placeholder="0"
               aria-describedby={untouched ? originId : undefined}
               onChange={(event) => onType(event.target.value)}
               onFocus={(event) => event.target.select()}

@@ -7,66 +7,69 @@ const adjusted = (text: string): WeightInput => ({ text, source: 'adjusted' });
 const typeDigits = (state: WeightInput, digits: string) => [...digits].reduce((current, digit) => typeInto(current, current.text + digit), state);
 
 describe('suggest', () => {
-  it('prefills the expected weight rounded to the nearest half kilo, with its decimal, marked as a suggestion', () => {
-    expect(suggest(338.2)).toEqual({ text: '338,0', source: 'suggested' });
+  it('prefills the expected weight rounded to the nearest half kilo, a whole kilo without decimal, marked as a suggestion', () => {
+    expect(suggest(338.2)).toEqual({ text: '338', source: 'suggested' });
     expect(suggest(338.3)).toEqual({ text: '338,5', source: 'suggested' });
-    expect(suggest(338.8)).toEqual({ text: '339,0', source: 'suggested' });
+    expect(suggest(338.8)).toEqual({ text: '339', source: 'suggested' });
   });
 });
 
 describe('prefill', () => {
   it('shows a saved weight as it is, not rounded to the half kilo', () => {
     expect(prefill(356.3)).toEqual({ text: '356,3', source: 'suggested' });
+    expect(prefill(85.5)).toEqual({ text: '85,5', source: 'suggested' });
   });
 });
 
 describe('typeInto', () => {
-  it('reads the last digit typed as the decimal', () => {
-    expect(typeDigits(EMPTY, '3')).toEqual(typed('0,3'));
-    expect(typeDigits(EMPTY, '38')).toEqual(typed('3,8'));
-    expect(typeDigits(EMPTY, '385')).toEqual(typed('38,5'));
-    expect(typeDigits(EMPTY, '3850')).toEqual(typed('385,0'));
+  it('reads up to three digits as whole kilos and a fourth as the decimal', () => {
+    expect(typeDigits(EMPTY, '3')).toEqual(typed('3'));
+    expect(typeDigits(EMPTY, '38')).toEqual(typed('38'));
+    expect(typeDigits(EMPTY, '385')).toEqual(typed('385'));
+    expect(typeDigits(EMPTY, '3853')).toEqual(typed('385,3'));
+  });
+
+  it('takes a leading zero for a weight under 100 kg with a decimal', () => {
+    expect(typeDigits(EMPTY, '085')).toEqual(typed('085'));
+    expect(typeDigits(EMPTY, '0855')).toEqual(typed('85,5'));
+    expect(toKg(typeDigits(EMPTY, '0855'))).toBe(85.5);
+  });
+
+  it('takes at most four digits, up to 999,9 kg', () => {
+    expect(typeDigits(EMPTY, '38534')).toEqual(typed('385,3'));
+    expect(typeDigits(EMPTY, '0855' + '1')).toEqual(typed('85,5'));
   });
 
   it('replaces the suggestion with the first digit typed, wherever the caret was', () => {
-    expect(typeInto(suggest(338), '338,03')).toEqual(typed('0,3'));
-    expect(typeInto(suggest(338), '3338,0')).toEqual(typed('0,3'));
-    expect(typeInto(suggest(338), '3')).toEqual(typed('0,3'));
+    expect(typeInto(suggest(338), '3383')).toEqual(typed('3'));
+    expect(typeInto(suggest(338), '3338')).toEqual(typed('3'));
+    expect(typeInto(suggest(338.5), '338,53')).toEqual(typed('3'));
+    expect(typeInto(suggest(338), '3')).toEqual(typed('3'));
   });
 
-  it('shifts the digits back when one is deleted', () => {
-    expect(typeInto(typed('385,0'), '385,')).toEqual(typed('38,5'));
-    expect(typeInto(suggest(338), '338,')).toEqual(typed('33,8'));
-    expect(typeInto(typed('0,3'), '0,')).toEqual(EMPTY);
+  it('deletes the last digit, the decimal first, dropping the zeros left in front', () => {
+    expect(typeInto(typed('385,3'), '385,')).toEqual(typed('385'));
+    expect(typeInto(typed('385'), '38')).toEqual(typed('38'));
+    expect(typeInto(typed('85,5'), '85,')).toEqual(typed('85'));
+    expect(typeInto(suggest(338.5), '338,')).toEqual(typed('338'));
+    expect(typeInto(typed('3'), '')).toEqual(EMPTY);
   });
 
-  it('deletes the digit before the comma when only the comma was deleted', () => {
-    expect(typeInto(typed('38,5'), '385')).toEqual(typed('3,5'));
-  });
-
-  it('deletes the last digit instead when the one before the comma is only the padding zero', () => {
+  it('deletes the decimal when only the comma was deleted, so the key never looks dead', () => {
+    expect(typeInto(typed('385,3'), '3853')).toEqual(typed('385'));
     expect(typeInto(typed('0,3'), '03')).toEqual(EMPTY);
   });
 
   it('ignores anything but digits, such as a comma or a point typed by habit', () => {
-    expect(typeInto(typed('38,5'), '38,5,')).toEqual(typed('38,5'));
-    expect(typeInto(typed('38,5'), '38,5.')).toEqual(typed('38,5'));
-  });
-
-  it('drops leading zeros', () => {
-    expect(typeDigits(EMPTY, '05')).toEqual(typed('0,5'));
-    expect(typeDigits(EMPTY, '0')).toEqual(EMPTY);
-  });
-
-  it('takes at most five digits, up to 9999,9 kg', () => {
-    expect(typeDigits(EMPTY, '123456')).toEqual(typed('1234,5'));
+    expect(typeInto(typed('385'), '385,')).toEqual(typed('385'));
+    expect(typeInto(typed('385'), '385.')).toEqual(typed('385'));
   });
 });
 
 describe('nudge', () => {
   it('adds or subtracts half a kilo and confirms the suggestion', () => {
     expect(nudge(suggest(338), 0.5)).toEqual(adjusted('338,5'));
-    expect(nudge(typed('338,5'), -0.5)).toEqual(adjusted('338,0'));
+    expect(nudge(typed('338,5'), -0.5)).toEqual(adjusted('338'));
   });
 
   it('keeps a typed decimal and avoids floating point noise', () => {
@@ -74,7 +77,7 @@ describe('nudge', () => {
   });
 
   it('never goes to zero or below', () => {
-    expect(nudge(typed('0,5'), -0.5)).toEqual(typed('0,5'));
+    expect(nudge(adjusted('0,5'), -0.5)).toEqual(adjusted('0,5'));
   });
 
   it('starts from zero when the box is empty', () => {
@@ -83,6 +86,10 @@ describe('nudge', () => {
 
   it('lets the operator type a new weight right after adjusting, replacing it', () => {
     expect(typeDigits(nudge(suggest(339), 0.5), '3415')).toEqual(typed('341,5'));
+  });
+
+  it('lets the operator go on deleting an adjusted half kilo', () => {
+    expect(typeInto(nudge(suggest(85), 0.5), '85,')).toEqual(typed('85'));
   });
 });
 

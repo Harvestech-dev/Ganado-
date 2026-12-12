@@ -506,7 +506,7 @@ describe('ChuteView swipe through the pending animals', () => {
     swipe(tagOnCard('104'), -120);
     swipe(tagOnCard('105'), 120);
 
-    expect(weightBox()).toHaveValue('0,3');
+    expect(weightBox()).toHaveValue('3');
   });
 });
 
@@ -518,14 +518,17 @@ describe('ChuteView weight box', () => {
     expect(weightBox()).toHaveAccessibleDescription('Sugerido: esperado hoy');
   });
 
-  it('reads the last digit typed as the decimal, replacing the suggestion', async () => {
-    const { user } = await renderChute();
+  it('reads three digits as whole kilos and a fourth as the decimal, replacing the suggestion', async () => {
+    const { user, onRegister, byTag } = await renderChute();
 
     await user.type(weightBox(), '385');
-    expect(weightBox()).toHaveValue('38,5');
+    expect(weightBox()).toHaveValue('385');
 
-    await user.type(weightBox(), '0');
-    expect(weightBox()).toHaveValue('385,0');
+    await user.type(weightBox(), '3');
+    expect(weightBox()).toHaveValue('385,3');
+
+    await user.type(weightBox(), '{Backspace}{Enter}');
+    expect(onRegister).toHaveBeenCalledWith({ animalId: byTag('104').id, weightKg: 385, confirmImplausible: false });
   });
 
   it('saves with the keyboard Ir key, as with the button', async () => {
