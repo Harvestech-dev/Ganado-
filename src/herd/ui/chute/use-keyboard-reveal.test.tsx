@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { useRef } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useRef, type ReactNode } from 'react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scrollToReveal, useKeyboardReveal } from './use-keyboard-reveal';
 
@@ -48,37 +48,72 @@ afterEach(() => {
 });
 
 describe('useKeyboardReveal', () => {
+  /** Renders the box with the target `top`/`bottom` px from the top of the visible area, the page scrolled `scrollY`. */
+  function renderBox(extra?: ReactNode) {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    vi.stubGlobal('scrollY', 0);
+    render(
+      <>
+        <Box />
+        {extra}
+      </>,
+    );
+    const place = (top: number, bottom: number) =>
+      vi.spyOn(screen.getByTestId('target'), 'getBoundingClientRect').mockReturnValue({ top, bottom } as DOMRect);
+    return { scrollTo, place };
+  }
+
   it('scrolls the target above the keyboard when it opens over the focused field', () => {
     const viewport = fakeViewport(800);
-    const scrollBy = vi.fn();
-    vi.stubGlobal('scrollBy', scrollBy);
-    render(<Box />);
-    vi.spyOn(screen.getByTestId('target'), 'getBoundingClientRect').mockReturnValue({ top: 380, bottom: 560 } as DOMRect);
+    const { scrollTo, place } = renderBox();
+    place(380, 560);
 
     screen.getByLabelText('Peso').focus();
     viewport.height = 400;
     viewport.dispatchEvent(new Event('resize'));
 
-    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 176 }));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 176 }));
+  });
+
+  it('aims at the same place on every resize of the keyboard animation, so a scroll under way never adds up', () => {
+    const viewport = fakeViewport(400);
+    const { scrollTo, place } = renderBox();
+    place(380, 560);
+    screen.getByLabelText('Peso').focus();
+    viewport.dispatchEvent(new Event('resize'));
+
+    // Halfway through the smooth scroll: the page moved 100 px, so the target sits 100 px higher.
+    vi.stubGlobal('scrollY', 100);
+    place(280, 460);
+    viewport.dispatchEvent(new Event('resize'));
+
+    expect(scrollTo.mock.calls.map(([options]) => options.top)).toEqual([176, 176]);
+  });
+
+  it('checks once the focus settles, when the keyboard was already open and no resize comes', () => {
+    vi.useFakeTimers();
+    fakeViewport(400);
+    const { scrollTo, place } = renderBox();
+    place(380, 560);
+
+    screen.getByLabelText('Peso').focus();
+    expect(scrollTo).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 176 }));
+    vi.useRealTimers();
   });
 
   it('leaves the page alone when the keyboard opens for another field', () => {
     const viewport = fakeViewport(800);
-    const scrollBy = vi.fn();
-    vi.stubGlobal('scrollBy', scrollBy);
-    render(
-      <>
-        <Box />
-        <input aria-label="Caravana" />
-      </>,
-    );
-    vi.spyOn(screen.getByTestId('target'), 'getBoundingClientRect').mockReturnValue({ top: 380, bottom: 560 } as DOMRect);
+    const { scrollTo, place } = renderBox(<input aria-label="Caravana" />);
+    place(380, 560);
 
-    fireEvent.focus(screen.getByLabelText('Caravana'));
     screen.getByLabelText('Caravana').focus();
     viewport.height = 400;
     viewport.dispatchEvent(new Event('resize'));
 
-    expect(scrollBy).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });

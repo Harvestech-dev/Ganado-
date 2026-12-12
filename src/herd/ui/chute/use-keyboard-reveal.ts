@@ -34,10 +34,12 @@ export function useKeyboardReveal(target: RefObject<HTMLElement | null>, field: 
 
     const reveal = () => {
       if (document.activeElement !== input || !target.current) return;
-      const top = scrollToReveal(target.current.getBoundingClientRect(), { top: viewport.offsetTop, height: viewport.height });
-      if (top > 0) {
+      const by = scrollToReveal(target.current.getBoundingClientRect(), { top: viewport.offsetTop, height: viewport.height });
+      if (by > 0) {
         const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        window.scrollBy({ top, behavior: smooth ? 'smooth' : 'auto' });
+        // An absolute place, not a relative step: the keyboard animation sends several resizes while a smooth
+        // scroll is still moving, and steps would add up past the target. The place stays the same on each call.
+        window.scrollTo({ top: window.scrollY + by, behavior: smooth ? 'smooth' : 'auto' });
       }
     };
     const onFocus = () => {
