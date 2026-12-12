@@ -8,7 +8,8 @@ import { createInMemoryHerdStore } from '../../infrastructure/in-memory-herd-sto
 import type { AnimalOverview } from '../../application/animal-overview';
 import type { RegisteredWeighing, RegisterWeighingCommand } from '../../application/register-weighing';
 import { createPilotSeed, PILOT_LOT_ID } from '../../infrastructure/seed';
-import { formatGain, formatWeight } from '../../../shared/ui/format';
+import { formatWeight } from '../../../shared/ui/format';
+import { formatShortDate } from '../../../shared/ui/date';
 import { ChuteView } from './chute-view';
 import { suggest } from './weight-input';
 
@@ -190,16 +191,15 @@ describe('ChuteView tag on the card', () => {
     expect(screen.getByText(/Corrigiendo #102/)).toBeInTheDocument();
   });
 
-  it('shows the animal data as small pills on the card', async () => {
+  it('shows only the last weighing and its date on the card, not the expected weight nor the gain', async () => {
     const { byTag } = await renderChute();
     const animal = byTag('104');
 
-    const pills = screen.getByRole('list', { name: 'Datos del animal' });
-    expect(within(pills).getAllByRole('listitem').map((pill) => pill.textContent)).toEqual([
-      expect.stringContaining(`Último${formatWeight(animal.currentWeightKg)}`),
-      expect.stringContaining('Esperado'),
-      `GDP${formatGain(animal.dailyGainKg)}`,
-    ]);
+    expect(screen.getByText(/^Último pesaje:/, { ignore: '[inert] *' })).toHaveTextContent(
+      `Último pesaje: ${formatWeight(animal.currentWeightKg)} · ${formatShortDate(animal.lastWeighedAt)}`,
+    );
+    const card = tagOnCard('104').closest('.border-l-primary')!;
+    expect(card).not.toHaveTextContent(/Esperado|GDP/);
   });
 });
 
