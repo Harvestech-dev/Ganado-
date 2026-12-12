@@ -236,6 +236,42 @@ describe('ChuteView tag on the card', () => {
     expect(tagOnCard('127')).toBeInTheDocument();
   });
 
+  it('puts the tag back when the operator moves on to the weight box with several matches left listed', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    await user.click(document.body);
+    expect(tagField()).toHaveValue('12');
+    await user.click(weightBox());
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(weightBox()).toHaveFocus();
+  });
+
+  it('puts the tag back when the operator goes straight to the weight box from a tag nothing matches', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '999');
+    await user.click(weightBox());
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('lands a tap on a listed match even when the browser leaves the field first, with an exact match also listed', async () => {
+    const { user } = await renderChute({ '105': '12' });
+
+    await typeTag(user, '104', '12');
+    const match = screen.getByRole('button', { name: /^#120/ });
+    fireEvent.pointerDown(match);
+    fireEvent.focusOut(tagField(), { relatedTarget: null });
+    expect(tagField()).toHaveValue('12');
+    fireEvent.click(match);
+
+    expect(tagOnCard('120')).toBeInTheDocument();
+  });
+
   it('opens the correction when the operator taps outside on a tag already weighed today', async () => {
     const { user } = await renderChute();
 

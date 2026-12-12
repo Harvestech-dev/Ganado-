@@ -33,18 +33,33 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
   const refocus = useRef(false);
   const statusId = useId();
   const container = useRef<HTMLDivElement>(null);
-  // Whether the press that took the focus away was on a button outside: Safari never focuses a tapped button, so
-  // the blur alone cannot tell a tap on Guardar from a tap on the page.
-  const pressedAction = useRef(false);
+  // What the last press was on: Safari never focuses a tapped button, so the blur alone cannot tell a tap on
+  // Guardar, or on a listed match, from a tap on the page.
+  const pressed = useRef<Press>(null);
 
   useEffect(() => {
     if (!editing) return;
     const onPress = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      pressedAction.current = !!target && !container.current?.contains(target) && isAction(target);
+      const action = !!target && isAction(target);
+      pressed.current = !action ? null : container.current?.contains(target) ? 'match' : 'outside-action';
+    };
+    // Moving on to another field (the weight box) with nothing settled puts the tag back, so the card shows again
+    // the animal the weight is for. This covers a list left open after a tap on the page, too.
+    const onFocusElsewhere = (event: globalThis.FocusEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && !container.current?.contains(target) && isField(target)) {
+        setEditing(false);
+        setQuery('');
+        setUnmatched(false);
+      }
     };
     document.addEventListener('pointerdown', onPress, true);
-    return () => document.removeEventListener('pointerdown', onPress, true);
+    document.addEventListener('focusin', onFocusElsewhere);
+    return () => {
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('focusin', onFocusElsewhere);
+    };
   }, [editing]);
 
   useEffect(() => {
@@ -104,8 +119,11 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
   // (Guardar, ±0,5, Anterior) puts the tag back instead: its click would act at once on an animal nobody saw.
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget)) return;
-    const action = pressedAction.current || (event.relatedTarget instanceof Element && isAction(event.relatedTarget));
-    pressedAction.current = false;
+    const press = pressed.current;
+    pressed.current = null;
+    // A tap on a listed match: its click picks it, whatever the text settles on.
+    if (press === 'match') return;
+    const action = press === 'outside-action' || (event.relatedTarget instanceof Element && isAction(event.relatedTarget));
     const chosen = chosenOf(matches, wanted);
     if (!wanted || action) close();
     else if (chosen) pick(chosen);
@@ -146,6 +164,14 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
       )}
     </div>
   );
+}
+
+/** What the last press while editing was on: a listed match, a button outside, or neither. */
+type Press = 'match' | 'outside-action' | null;
+
+/** A field that takes typing. */
+function isField(element: Element): boolean {
+  return element.matches('input, textarea, select, [contenteditable="true"]');
 }
 
 /** A control whose click acts at once. A disabled one does nothing, so it is not. */
