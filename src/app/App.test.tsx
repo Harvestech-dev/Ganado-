@@ -30,6 +30,15 @@ async function leaveChute(user: ReturnType<typeof userEvent.setup>) {
 const chuteHeading = () => screen.getByRole('heading', { level: 1, name: 'Modo manga · Lote piloto #1' });
 
 describe('chute mode', () => {
+  it('never shows the app header or the menu on the chute, not even while the lot loads', async () => {
+    render(<App container={pilotContainer()} />);
+
+    expect(screen.getByText('Cargando lote…')).toBeInTheDocument();
+    expect(screen.queryByText(/Control de peso y gestión económica/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Modos de operación' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Salir de manga' })).toBeInTheDocument();
+  });
+
   it('opens on the chute with nothing above it but the lot, the progress and the way out', async () => {
     render(<App container={pilotContainer()} />);
 

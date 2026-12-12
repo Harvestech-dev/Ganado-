@@ -24,7 +24,8 @@ export function App({ container }: { container: AppContainer }) {
   const main = useRef<HTMLElement>(null);
   const previousTab = useRef(tab);
   // While weighing, the chute takes the whole screen: no brand, no menu, no alerts to pull the eye away.
-  const focused = tab === 'chute' && overview !== null;
+  // Also while the lot loads, so they never flash in and vanish when it opens.
+  const chuteFullScreen = tab === 'chute';
 
   const select = (next: Tab) => {
     if (next === 'chute' && tab !== 'chute') setReturnTab(tab);
@@ -54,7 +55,7 @@ export function App({ container }: { container: AppContainer }) {
 
   return (
     <div className="flex min-h-screen flex-col border-t-[6px] border-trigo">
-      {!focused && (
+      {!chuteFullScreen && (
         <header className="border-b border-outline-soft bg-surface px-6 py-4">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-1">
@@ -71,7 +72,7 @@ export function App({ container }: { container: AppContainer }) {
         </header>
       )}
 
-      {!focused && <MainNav items={tabs} active={tab} onSelect={select} />}
+      {!chuteFullScreen && <MainNav items={tabs} active={tab} onSelect={select} />}
 
       <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 p-4 focus:outline-none sm:p-6">
         {overview && loadFailed && <OutOfDateAlert />}
