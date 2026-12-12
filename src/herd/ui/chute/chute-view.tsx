@@ -6,7 +6,7 @@ import { ImplausibleWeightError, type RegisteredWeighing, type RegisterWeighingC
 import { formatWeight } from '../../../shared/ui/format';
 import { AnimalCard } from './animal-card';
 import { AnimalDeck, type DeckArrival, type LeavingCard } from './animal-deck';
-import { DayProgress } from './day-progress';
+import { ChuteHeader } from './chute-header';
 import { ImplausibleWeightPrompt } from './implausible-weight-prompt';
 import { FloatingNotice, type Notice } from './floating-notice';
 import { nextPendingIndex, pendingOf } from './pending-weighings';
@@ -17,8 +17,11 @@ import { EMPTY, nudge, prefill, suggest, toKg, typeInto, type WeightInput } from
 import { WeightEntry } from './weight-entry';
 
 interface ChuteViewProps {
+  lotName: string;
   animals: AnimalOverview[];
+  headingRef?: RefObject<HTMLHeadingElement | null>;
   onRegister(command: RegisterWeighingCommand): Promise<RegisteredWeighing>;
+  onExit(): void;
 }
 
 /** Where the focus goes after rendering: the tag after a jump, the weight when a correction opens. */
@@ -28,7 +31,7 @@ type FocusTarget = { on: 'tag' | 'weight'; count: number };
  * Container: owns chute-session state (the animal on top, the weight typed, a correction under way) and delegates
  * saving. The line holds only the animals still to weigh today; the ones already weighed are reached to correct them.
  */
-export function ChuteView({ animals, onRegister }: ChuteViewProps) {
+export function ChuteView({ lotName, animals, headingRef, onRegister, onExit }: ChuteViewProps) {
   // The pending animal on top, by id, so it stays put when the line reloads after a save.
   const [currentId, setCurrentId] = useState<string | null>(null);
   // An animal weighed today, reopened to correct its weighing; the line waits behind it.
@@ -103,7 +106,15 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
     },
   });
 
-  if (animals.length === 0) return <p className="text-center text-ink-muted">No hay animales en el lote.</p>;
+  const header = <ChuteHeader lotName={lotName} animals={animals} headingRef={headingRef} onExit={onExit} />;
+
+  if (animals.length === 0)
+    return (
+      <div className="space-y-6">
+        {header}
+        <p className="text-center text-ink-muted">No hay animales en el lote.</p>
+      </div>
+    );
 
   const animal = correcting ?? line[position];
 
@@ -136,10 +147,10 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   return (
     <div className="space-y-6">
       <FloatingNotice notice={notice} onClose={closeNotice} />
+      {header}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="space-y-4 rounded-card border border-outline-soft bg-surface p-4 sm:p-6">
-          <DayProgress animals={animals} />
           {animal && (correcting ? <CorrectionBanner tag={correcting.tag} onCancel={endCorrection} /> : <LineHeader left={line.length} tag={animal.tag} />)}
           {animal && !correcting && line.length > 1 && (
             // Phones swipe the card instead; Anterior and Siguiente stay for screen readers and keyboards, showing up
@@ -234,12 +245,14 @@ function WeightPanel({ animal, correcting, entry, flagged, weightBox, onEdit, on
   );
 }
 
-/** How many animals are left, said aloud with the tag on top whenever the line moves. */
+/**
+ * How many animals are left, said aloud with the tag on top whenever the line moves. Only for screen readers:
+ * on screen, the header's count already says it.
+ */
 function LineHeader({ left, tag }: { left: number; tag: string }) {
   return (
-    <p aria-live="polite" className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
-      {left === 1 ? 'Queda 1' : `Quedan ${left}`}
-      <span className="sr-only">, caravana #{tag}</span>
+    <p aria-live="polite" className="sr-only">
+      {left === 1 ? 'Queda 1' : `Quedan ${left}`}, caravana #{tag}
     </p>
   );
 }

@@ -25,7 +25,15 @@ async function pilotAnimals() {
 }
 
 /** The chute as the app runs it: each save reloads the line, with the animal weighed now. */
-function LiveChute({ initial, onRegister }: { initial: AnimalOverview[]; onRegister(command: RegisterWeighingCommand): Promise<RegisteredWeighing> }) {
+function LiveChute({
+  initial,
+  onRegister,
+  onExit = () => {},
+}: {
+  initial: AnimalOverview[];
+  onRegister(command: RegisterWeighingCommand): Promise<RegisteredWeighing>;
+  onExit?(): void;
+}) {
   const [animals, setAnimals] = useState(initial);
   const [clock] = useState(() => ({ now: Date.now() }));
   const register = async (command: RegisterWeighingCommand) => {
@@ -39,7 +47,7 @@ function LiveChute({ initial, onRegister }: { initial: AnimalOverview[]; onRegis
     );
     return saved;
   };
-  return <ChuteView animals={animals} onRegister={register} />;
+  return <ChuteView lotName="Lote piloto #1" animals={animals} onRegister={register} onExit={onExit} />;
 }
 
 /**
@@ -580,6 +588,34 @@ describe('ChuteView weight box', () => {
     expect(screen.queryByRole('button', { name: 'Borrar' })).not.toBeInTheDocument();
     expect(weightBox()).toHaveAttribute('inputmode', 'numeric');
     expect(weightBox()).toHaveAttribute('enterkeyhint', 'go');
+  });
+});
+
+describe('ChuteView header', () => {
+  it('shows only the lot, how many were weighed out of all, and the way out', async () => {
+    await renderChute();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Modo manga · Lote piloto #1' })).toBeInTheDocument();
+    expect(screen.getByText('3 / 30')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir de manga' })).toBeInTheDocument();
+  });
+
+  it('leaves the chute with a single press of Salir de manga', async () => {
+    const user = userEvent.setup();
+    const onExit = vi.fn();
+    render(<LiveChute initial={await pilotAnimals()} onRegister={vi.fn()} onExit={onExit} />);
+
+    await user.click(screen.getByRole('button', { name: 'Salir de manga' }));
+
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('still offers the way out when the lot has no animals', async () => {
+    render(<LiveChute initial={[]} onRegister={vi.fn()} />);
+
+    expect(screen.getByText('No hay animales en el lote.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir de manga' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });
 

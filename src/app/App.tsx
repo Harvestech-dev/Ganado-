@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SimulatorView } from '../economics/ui/simulator-view';
 import { ChuteView } from '../herd/ui/chute/chute-view';
 import { DashboardView } from '../herd/ui/dashboard/dashboard-view';
@@ -15,9 +15,31 @@ type Tab = 'chute' | 'herd' | 'dashboard' | 'simulator' | 'settings';
 
 export function App({ container }: { container: AppContainer }) {
   const [tab, setTab] = useState<Tab>('chute');
+  // Where leaving the chute goes: the mode it was opened from, or Rodeo when the app opened on the chute.
+  const [returnTab, setReturnTab] = useState<Exclude<Tab, 'chute'>>('herd');
   const { overview, loadFailed, reload, ...actions } = useHerd(container.herd, container.lotId);
   const subjects = useMemo(() => (overview ? toSimulationSubjects(overview) : []), [overview]);
   const [colorScheme, setColorScheme] = useColorScheme();
+  const chuteHeading = useRef<HTMLHeadingElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const previousTab = useRef(tab);
+  // While weighing, the chute takes the whole screen: no brand, no menu, no alerts to pull the eye away.
+  // Also while the lot loads, so they never flash in and vanish when it opens.
+  const chuteFullScreen = tab === 'chute';
+
+  const select = (next: Tab) => {
+    if (next === 'chute' && tab !== 'chute') setReturnTab(tab);
+    setTab(next);
+  };
+
+  // Going in or out of the chute removes what had the focus (the menu, or the way out), so it moves to the new screen.
+  useEffect(() => {
+    const from = previousTab.current;
+    previousTab.current = tab;
+    if (from === tab) return;
+    if (tab === 'chute') chuteHeading.current?.focus();
+    else if (from === 'chute') main.current?.focus();
+  }, [tab]);
 
   const tabs: Array<NavItem<Tab>> = [
     { id: 'chute', label: 'Modo manga' },
@@ -33,24 +55,26 @@ export function App({ container }: { container: AppContainer }) {
 
   return (
     <div className="flex min-h-screen flex-col border-t-[6px] border-trigo">
-      <header className="border-b border-outline-soft bg-surface px-6 py-4">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="leading-none">
-              <img src="/ganado-logo-horizontal.svg" alt="GANADO$" className="h-9 w-auto dark:hidden" />
-              <img src="/ganado-logo-horizontal-negativo.svg" alt="GANADO$" className="hidden h-9 w-auto dark:block" />
-            </h1>
-            <p className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              {overview ? `${overview.lot.name} · ` : ''}Control de peso y gestión económica
-            </p>
+      {!chuteFullScreen && (
+        <header className="border-b border-outline-soft bg-surface px-6 py-4">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h1 className="leading-none">
+                <img src="/ganado-logo-horizontal.svg" alt="GANADO$" className="h-9 w-auto dark:hidden" />
+                <img src="/ganado-logo-horizontal-negativo.svg" alt="GANADO$" className="hidden h-9 w-auto dark:block" />
+              </h1>
+              <p className="font-headline text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                {overview ? `${overview.lot.name} · ` : ''}Control de peso y gestión económica
+              </p>
+            </div>
+            <ColorSchemeSwitch scheme={colorScheme} onChange={setColorScheme} />
           </div>
-          <ColorSchemeSwitch scheme={colorScheme} onChange={setColorScheme} />
-        </div>
-      </header>
+        </header>
+      )}
 
-      <MainNav items={tabs} active={tab} onSelect={setTab} />
+      {!chuteFullScreen && <MainNav items={tabs} active={tab} onSelect={select} />}
 
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+      <main ref={main} tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 p-4 focus:outline-none sm:p-6">
         {overview && loadFailed && <OutOfDateAlert />}
         {!overview ? (
           loadFailed ? (
@@ -60,16 +84,28 @@ export function App({ container }: { container: AppContainer }) {
               Cargando lote…
             </p>
           )
-        ) : tab === 'chute' ? (
-          <ChuteView animals={overview.animals} onRegister={actions.registerWeighing} />
-        ) : tab === 'herd' ? (
-          <RodeoView overview={overview} actions={actions} />
-        ) : tab === 'dashboard' ? (
-          <DashboardView overview={overview} />
-        ) : tab === 'simulator' ? (
-          <SimulatorView subjects={subjects} lotDailyCost={overview.lot.dailyCostPerHead} simulate={container.economics.simulateSale} />
         ) : (
-          <LotSettingsView lot={overview.lot} onSave={actions.updateLotSettings} />
+          <>
+            {/* Kept mounted while away, so leaving the chute by mistake keeps the animal on top and the weight typed. */}
+            <div hidden={tab !== 'chute'}>
+              <ChuteView
+                lotName={overview.lot.name}
+                animals={overview.animals}
+                headingRef={chuteHeading}
+                onRegister={actions.registerWeighing}
+                onExit={() => setTab(returnTab)}
+              />
+            </div>
+            {tab === 'herd' ? (
+              <RodeoView overview={overview} actions={actions} />
+            ) : tab === 'dashboard' ? (
+              <DashboardView overview={overview} />
+            ) : tab === 'simulator' ? (
+              <SimulatorView subjects={subjects} lotDailyCost={overview.lot.dailyCostPerHead} simulate={container.economics.simulateSale} />
+            ) : tab === 'settings' ? (
+              <LotSettingsView lot={overview.lot} onSave={actions.updateLotSettings} />
+            ) : null}
+          </>
         )}
       </main>
     </div>
