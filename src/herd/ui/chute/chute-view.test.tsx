@@ -218,7 +218,6 @@ describe('ChuteView tag on the card', () => {
 
     await typeTag(user, '104', '127');
     fireEvent.pointerDown(saveButton());
-    fireEvent.focusOut(tagField(), { relatedTarget: null });
 
     expect(queryTagField()).not.toBeInTheDocument();
     expect(tagOnCard('104')).toBeInTheDocument();
@@ -247,6 +246,19 @@ describe('ChuteView tag on the card', () => {
     expect(queryTagField()).not.toBeInTheDocument();
     expect(tagOnCard('104')).toBeInTheDocument();
     expect(weightBox()).toHaveFocus();
+  });
+
+  it('puts the tag back when the operator taps Guardar with several matches left listed, so the card shows the animal it saves', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    await user.click(document.body);
+    expect(tagField()).toHaveValue('12');
+
+    // Already on the press, before the click saves: the operator sees #104 when it is saved.
+    fireEvent.pointerDown(saveButton());
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
   });
 
   it('puts the tag back when the operator goes straight to the weight box from a tag nothing matches', async () => {
