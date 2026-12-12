@@ -58,7 +58,9 @@ export function ChuteView({ animals, onRegister }: ChuteViewProps) {
   const focus = (on: FocusTarget['on']) => setFocusTarget((previous) => ({ on, count: (previous?.count ?? 0) + 1 }));
 
   useEffect(() => {
-    if (focusTarget?.on === 'tag') tagOnCard.current?.focus();
+    // A jump puts the focus on the tag, unless the operator settled it by tapping another field, which keeps it.
+    const lost = !document.activeElement || document.activeElement === document.body;
+    if (focusTarget?.on === 'tag' && lost) tagOnCard.current?.focus();
     if (focusTarget?.on === 'weight') weightBox.current?.focus();
   }, [focusTarget]);
 

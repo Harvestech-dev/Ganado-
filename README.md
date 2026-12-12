@@ -140,10 +140,10 @@ src/
 ### Modo manga
 
 - **Solo pendientes:** la fila de la manga tiene solo los animales que faltan pesar hoy. El deslizamiento de la tarjeta, Anterior/Siguiente y el salto por caravana saltean a los ya pesados.
-- **Ir a una caravana:** se toca el número de la tarjeta y se escribe ahí. Enter salta si hay una coincidencia exacta o una sola; Escape o tocar afuera vuelve sin cambiar de animal. Una caravana ya pesada hoy aparece como "Ya pesado hoy · Corregir".
+- **Ir a una caravana:** se toca el número de la tarjeta y se escribe ahí. Enter o tocar afuera salta si hay una coincidencia exacta o una sola (el teclado numérico del iPhone no tiene Enter); con varias, la lista queda abierta para elegir, y si ninguna coincide el campo se marca en rojo. Pasar al campo de peso sin haber elegido cierra la búsqueda, así la tarjeta vuelve a mostrar el animal al que va el peso. Escape, tocar afuera con el campo vacío o tocar un botón (Guardar, ±0,5, Anterior/Siguiente) vuelve sin cambiar de animal, para que Guardar nunca registre una caravana que no se vio. Una caravana ya pesada hoy aparece como "Ya pesado hoy · Corregir".
 - **Peso precargado:** el visor arranca con el peso esperado para hoy, redondeado a 0,5 kg y en gris.
-  - Se escribe con el teclado numérico del celular, con **decimal implícito**: el último dígito es el decimal (`3850` = 385,0 kg; `385` = 38,5 kg). No hace falta la coma.
-  - El primer dígito reemplaza el peso precargado. La tecla "Ir" del teclado guarda, igual que el botón.
+  - Se escribe con el teclado numérico del celular, sin coma: hasta **3 dígitos son kilos enteros** y un **4.º dígito es el decimal** (`385` = 385 kg; `3853` = 385,3 kg), hasta 999,9 kg. Debajo de 100 kg con decimal se antepone un 0 (`0855` = 85,5 kg).
+  - El primer dígito reemplaza el peso precargado. En Android, la tecla "Ir" del teclado guarda, igual que el botón. El teclado numérico del iPhone no tiene esa tecla, así que al abrirse la pantalla se desplaza para dejar el peso y Guardar justo encima del teclado (`use-keyboard-reveal.ts`, con `visualViewport`).
   - Los botones −0,5 y +0,5 lo ajustan y cuentan como confirmación.
   - Las reglas de edición están en `src/herd/ui/chute/weight-input.ts`, con tests.
 - **Corregir:** debajo de Guardar están los últimos 3 pesajes del día. "Editar" abre ese animal con su peso guardado; al guardar, el nuevo pesaje del mismo día reemplaza al anterior y se vuelve al pendiente.

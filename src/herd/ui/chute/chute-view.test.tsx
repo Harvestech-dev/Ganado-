@@ -170,14 +170,155 @@ describe('ChuteView tag on the card', () => {
     expect(tagOnCard('120')).toBeInTheDocument();
   });
 
-  it('puts the tag back when the operator taps outside it', async () => {
+  it('puts the tag back when the operator taps outside the field left empty', async () => {
+    const { user } = await renderChute();
+
+    await user.click(tagOnCard('104'));
+    await user.click(document.body);
+
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('moves to the typed tag when the operator taps outside and it is the exact or the only match, since the iPhone keypad has no Enter', async () => {
+    const { user } = await renderChute({ '105': 'A1', '106': 'A12' });
+
+    await typeTag(user, '104', '127');
+    await user.click(document.body);
+    expect(tagOnCard('127')).toHaveFocus();
+
+    await typeTag(user, '127', 'a1');
+    await user.click(document.body);
+    expect(tagOnCard('A1')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('leaves the focus where the operator tapped when tapping outside moves to the typed tag', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    await user.click(weightBox());
+
+    expect(tagOnCard('127')).toBeInTheDocument();
+    expect(weightBox()).toHaveFocus();
+  });
+
+  it('puts the tag back without moving when the operator taps a button outside, so Guardar never saves the typed tag unseen', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Caravana #127 registrada/)).not.toBeInTheDocument();
+  });
+
+  it('puts the tag back without moving when a button is pressed on Safari, which leaves the field with no new focus', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    fireEvent.pointerDown(saveButton());
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('still settles the typed tag after a press on a disabled button, which does nothing', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    const previous = screen.getByRole('button', { name: /Anterior/ });
+    expect(previous).toBeDisabled();
+    fireEvent.pointerDown(previous);
+    fireEvent.focusOut(tagField(), { relatedTarget: null });
+
+    expect(tagOnCard('127')).toBeInTheDocument();
+  });
+
+  it('puts the tag back when the operator moves on to the weight box with several matches left listed', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    await user.click(document.body);
+    expect(tagField()).toHaveValue('12');
+    await user.click(weightBox());
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(weightBox()).toHaveFocus();
+  });
+
+  it('puts the tag back when the operator taps Guardar with several matches left listed, so the card shows the animal it saves', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    await user.click(document.body);
+    expect(tagField()).toHaveValue('12');
+
+    // Already on the press, before the click saves: the operator sees #104 when it is saved.
+    fireEvent.pointerDown(saveButton());
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('puts the tag back when the operator goes straight to the weight box from a tag nothing matches', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '999');
+    await user.click(weightBox());
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('lands a tap on a listed match even when the browser leaves the field first, with an exact match also listed', async () => {
+    const { user } = await renderChute({ '105': '12' });
+
+    await typeTag(user, '104', '12');
+    const match = screen.getByRole('button', { name: /^#120/ });
+    fireEvent.pointerDown(match);
+    fireEvent.focusOut(tagField(), { relatedTarget: null });
+    expect(tagField()).toHaveValue('12');
+    fireEvent.click(match);
+
+    expect(tagOnCard('120')).toBeInTheDocument();
+  });
+
+  it('opens the correction when the operator taps outside on a tag already weighed today', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '102');
+    await user.click(document.body);
+
+    expect(screen.getByText(/Corrigiendo #102/)).toBeInTheDocument();
+  });
+
+  it('keeps the matches listed when the operator taps outside while several match and none is exact', async () => {
     const { user } = await renderChute();
 
     await typeTag(user, '104', '12');
     await user.click(document.body);
 
-    expect(tagOnCard('104')).toBeInTheDocument();
-    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagField()).toHaveValue('12');
+    expect(tagField()).toBeValid();
+    expect(screen.getAllByRole('button', { name: /^#12/ })).toHaveLength(6);
+    await user.click(screen.getByRole('button', { name: /^#125/ }));
+    expect(tagOnCard('125')).toBeInTheDocument();
+  });
+
+  it('marks the field as an error when the operator taps outside and no tag matches, until the text changes', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '999');
+    expect(tagField()).toBeValid();
+    await user.click(document.body);
+
+    expect(tagField()).toBeInvalid();
+    expect(tagField()).toHaveAccessibleDescription('Ninguna caravana coincide con 999.');
+    expect(screen.queryByRole('button', { name: /^Cambiar caravana/ })).not.toBeInTheDocument();
+
+    await user.type(tagField(), '{Backspace}');
+    expect(tagField()).toBeValid();
   });
 
   it('offers to correct a tag already weighed today instead of jumping to it', async () => {
@@ -377,7 +518,7 @@ describe('ChuteView swipe through the pending animals', () => {
     swipe(tagOnCard('104'), -120);
     swipe(tagOnCard('105'), 120);
 
-    expect(weightBox()).toHaveValue('0,3');
+    expect(weightBox()).toHaveValue('3');
   });
 });
 
@@ -389,14 +530,26 @@ describe('ChuteView weight box', () => {
     expect(weightBox()).toHaveAccessibleDescription('Sugerido: esperado hoy');
   });
 
-  it('reads the last digit typed as the decimal, replacing the suggestion', async () => {
-    const { user } = await renderChute();
+  it('reads three digits as whole kilos and a fourth as the decimal, replacing the suggestion', async () => {
+    const { user, onRegister, byTag } = await renderChute();
 
     await user.type(weightBox(), '385');
-    expect(weightBox()).toHaveValue('38,5');
+    expect(weightBox()).toHaveValue('385');
 
-    await user.type(weightBox(), '0');
-    expect(weightBox()).toHaveValue('385,0');
+    await user.type(weightBox(), '3');
+    expect(weightBox()).toHaveValue('385,3');
+
+    await user.type(weightBox(), '{Backspace}{Enter}');
+    expect(onRegister).toHaveBeenCalledWith({ animalId: byTag('104').id, weightKg: 385, confirmImplausible: false });
+  });
+
+  it('does not save a weight of zero, from the button or the keyboard', async () => {
+    const { user, onRegister } = await renderChute();
+
+    await user.type(weightBox(), '000{Enter}');
+
+    expect(saveButton()).toBeDisabled();
+    expect(onRegister).not.toHaveBeenCalled();
   });
 
   it('saves with the keyboard Ir key, as with the button', async () => {

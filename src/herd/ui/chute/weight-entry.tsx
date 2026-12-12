@@ -1,5 +1,6 @@
-import { useId, type ReactNode, type Ref } from 'react';
-import type { WeightInput } from './weight-input';
+import { useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useKeyboardReveal } from './use-keyboard-reveal';
+import { toKg, type WeightInput } from './weight-input';
 
 const STEP_KG = 0.5;
 
@@ -8,7 +9,7 @@ interface WeightEntryProps {
   /** Where the weight shown came from, while nobody touched it (e.g. "Sugerido: esperado hoy"). */
   origin: string;
   submitLabel: string;
-  inputRef: Ref<HTMLInputElement>;
+  inputRef: RefObject<HTMLInputElement | null>;
   /** The text the phone keyboard left in the box; the editing rules decide what it means. */
   onType(raw: string): void;
   onNudge(deltaKg: number): void;
@@ -18,21 +19,28 @@ interface WeightEntryProps {
 }
 
 /**
- * The weight box, typed on the phone's own numeric keyboard with an implied decimal, between ±0,5 buttons.
+ * The weight box, typed on the phone's own numeric keyboard without a comma (three digits are whole kilos, a fourth is the decimal), between ±0,5 buttons.
  * A form, so the keyboard's Ir key saves as the button does.
  */
 export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNudge, onSubmit, confirmation }: WeightEntryProps) {
   const inputId = useId();
   const originId = useId();
   const untouched = input.source === 'suggested';
+  // Zeros alone ("0", "000") are no weight: a zero typed first stays shown, as it starts a weight under 100 kg.
+  const ready = toKg(input) > 0;
+  // The weight box and its save button stay above the phone keyboard: on an iPhone the numeric keyboard has no
+  // key to save, so the button is how the weight is confirmed.
+  const form = useRef<HTMLFormElement>(null);
+  useKeyboardReveal(form, inputRef);
 
   return (
     <form
+      ref={form}
       aria-label="Ingreso de peso"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!confirmation && input.text) onSubmit();
+        if (!confirmation && ready) onSubmit();
       }}
       className="flex flex-col gap-4 rounded-card border-2 border-ink bg-surface p-4 sm:p-6"
     >
@@ -55,7 +63,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
               enterKeyHint="go"
               autoComplete="off"
               value={input.text}
-              placeholder="0,0"
+              placeholder="0"
               aria-describedby={untouched ? originId : undefined}
               onChange={(event) => onType(event.target.value)}
               onFocus={(event) => event.target.select()}
@@ -77,7 +85,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
       {confirmation ?? (
         <button
           type="submit"
-          disabled={!input.text}
+          disabled={!ready}
           className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-primary font-headline text-xl font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitLabel}
