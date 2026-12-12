@@ -44,6 +44,10 @@ describe('typeInto', () => {
     expect(typeInto(typed('38,5'), '385')).toEqual(typed('3,5'));
   });
 
+  it('deletes the last digit instead when the one before the comma is only the padding zero', () => {
+    expect(typeInto(typed('0,3'), '03')).toEqual(EMPTY);
+  });
+
   it('ignores anything but digits, such as a comma or a point typed by habit', () => {
     expect(typeInto(typed('38,5'), '38,5,')).toEqual(typed('38,5'));
     expect(typeInto(typed('38,5'), '38,5.')).toEqual(typed('38,5'));

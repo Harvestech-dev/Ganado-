@@ -43,6 +43,7 @@ function Box() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -102,7 +103,6 @@ describe('useKeyboardReveal', () => {
     vi.advanceTimersByTime(300);
 
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 176 }));
-    vi.useRealTimers();
   });
 
   it('leaves the page alone when the keyboard opens for another field', () => {

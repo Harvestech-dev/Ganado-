@@ -56,13 +56,21 @@ function inserted(before: string, after: string): string {
 
 /**
  * A backspace right after the comma deletes only the comma, which leaves the digits as they were and makes the key
- * look dead: it deletes the digit before the comma instead.
+ * look dead: it deletes the digit before the comma instead. When that digit is only the padding zero ('0,3'),
+ * deleting it changes nothing either, so the last digit goes.
  */
 function withoutLoneComma(before: string, raw: string): string {
-  if (raw.length !== before.length - 1 || digitsOf(raw) !== digitsOf(before)) return raw;
+  const digits = digitsOf(before);
+  if (raw.length !== before.length - 1 || digitsOf(raw) !== digits) return raw;
   let at = 0;
   while (before[at] === raw[at]) at++;
-  return at === 0 ? raw : before.slice(0, at - 1) + before.slice(at + 1);
+  if (at === 0) return raw;
+  const kept = before.slice(0, at - 1) + before.slice(at + 1);
+  return withoutPadding(digitsOf(kept)) === withoutPadding(digits) ? digits.slice(0, -1) : kept;
+}
+
+function withoutPadding(digits: string): string {
+  return digits.replace(/^0+/, '');
 }
 
 /**
@@ -71,7 +79,7 @@ function withoutLoneComma(before: string, raw: string): string {
  */
 export function typeInto(state: WeightInput, raw: string): WeightInput {
   const added = state.source === 'typed' ? '' : digitsOf(inserted(state.text, raw));
-  const digits = (added || digitsOf(withoutLoneComma(state.text, raw))).replace(/^0+/, '');
+  const digits = withoutPadding(added || digitsOf(withoutLoneComma(state.text, raw)));
   if (digits.length > MAX_DIGITS) return state;
   return { text: fromDigits(digits), source: 'typed' };
 }
