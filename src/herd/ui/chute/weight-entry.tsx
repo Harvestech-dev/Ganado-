@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
 import { useKeyboardReveal } from './use-keyboard-reveal';
-import type { WeightInput } from './weight-input';
+import { toKg, type WeightInput } from './weight-input';
 
 const STEP_KG = 0.5;
 
@@ -26,6 +26,8 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
   const inputId = useId();
   const originId = useId();
   const untouched = input.source === 'suggested';
+  // Zeros alone ("0", "000") are no weight: a zero typed first stays shown, as it starts a weight under 100 kg.
+  const ready = toKg(input) > 0;
   // The weight box and its save button stay above the phone keyboard: on an iPhone the numeric keyboard has no
   // key to save, so the button is how the weight is confirmed.
   const form = useRef<HTMLFormElement>(null);
@@ -38,7 +40,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!confirmation && input.text) onSubmit();
+        if (!confirmation && ready) onSubmit();
       }}
       className="flex flex-col gap-4 rounded-card border-2 border-ink bg-surface p-4 sm:p-6"
     >
@@ -83,7 +85,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
       {confirmation ?? (
         <button
           type="submit"
-          disabled={!input.text}
+          disabled={!ready}
           className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-primary font-headline text-xl font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitLabel}

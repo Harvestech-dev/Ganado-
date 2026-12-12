@@ -531,6 +531,15 @@ describe('ChuteView weight box', () => {
     expect(onRegister).toHaveBeenCalledWith({ animalId: byTag('104').id, weightKg: 385, confirmImplausible: false });
   });
 
+  it('does not save a weight of zero, from the button or the keyboard', async () => {
+    const { user, onRegister } = await renderChute();
+
+    await user.type(weightBox(), '000{Enter}');
+
+    expect(saveButton()).toBeDisabled();
+    expect(onRegister).not.toHaveBeenCalled();
+  });
+
   it('saves with the keyboard Ir key, as with the button', async () => {
     const { user, onRegister, byTag } = await renderChute();
 

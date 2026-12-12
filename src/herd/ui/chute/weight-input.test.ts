@@ -60,9 +60,15 @@ describe('typeInto', () => {
     expect(typeInto(typed('0,3'), '03')).toEqual(EMPTY);
   });
 
-  it('ignores anything but digits, such as a comma or a point typed by habit', () => {
+  it('ignores anything but digits, such as a comma or a point typed by habit after the whole kilos', () => {
     expect(typeInto(typed('385'), '385,')).toEqual(typed('385'));
     expect(typeInto(typed('385'), '385.')).toEqual(typed('385'));
+    expect(typeInto(typed('385'), '385a')).toEqual(typed('385'));
+  });
+
+  it('reads a comma or a point typed by habit as the decimal point, the same either way', () => {
+    expect(toKg(typeDigits(EMPTY, '38,5'))).toBe(38.5);
+    expect(toKg(typeDigits(EMPTY, '38.5'))).toBe(38.5);
   });
 });
 

@@ -23,10 +23,11 @@ const onlyDigits = (text: string) => text.replace(/\D/g, '');
 
 /**
  * The digits a text stands for. A weight with a decimal always stands for four, with zeros in front ("85,5" is
- * "0855"), so a digit typed after it overflows and a deletion takes the decimal away.
+ * "0855"), so a digit typed after it overflows and a deletion takes the decimal away. A comma or a point typed by
+ * habit marks the decimal the same way: "38,5" and "38.5" both read 38,5.
  */
 function digitsOf(text: string): string {
-  const comma = text.indexOf(',');
+  const comma = text.search(/[,.]/);
   if (comma === -1) return onlyDigits(text);
   return onlyDigits(text.slice(0, comma)).padStart(MAX_DIGITS - 1, '0') + onlyDigits(text.slice(comma + 1));
 }
