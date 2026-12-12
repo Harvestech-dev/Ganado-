@@ -170,14 +170,74 @@ describe('ChuteView tag on the card', () => {
     expect(tagOnCard('120')).toBeInTheDocument();
   });
 
-  it('puts the tag back when the operator taps outside it', async () => {
+  it('puts the tag back when the operator taps outside the field left empty', async () => {
+    const { user } = await renderChute();
+
+    await user.click(tagOnCard('104'));
+    await user.click(document.body);
+
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('moves to the typed tag when the operator taps outside and it is the exact or the only match, since the iPhone keypad has no Enter', async () => {
+    const { user } = await renderChute({ '105': 'A1', '106': 'A12' });
+
+    await typeTag(user, '104', '127');
+    await user.click(document.body);
+    expect(tagOnCard('127')).toHaveFocus();
+
+    await typeTag(user, '127', 'a1');
+    await user.click(document.body);
+    expect(tagOnCard('A1')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('leaves the focus where the operator tapped when tapping outside moves to the typed tag', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    await user.click(weightBox());
+
+    expect(tagOnCard('127')).toBeInTheDocument();
+    expect(weightBox()).toHaveFocus();
+  });
+
+  it('opens the correction when the operator taps outside on a tag already weighed today', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '102');
+    await user.click(document.body);
+
+    expect(screen.getByText(/Corrigiendo #102/)).toBeInTheDocument();
+  });
+
+  it('keeps the matches listed when the operator taps outside while several match and none is exact', async () => {
     const { user } = await renderChute();
 
     await typeTag(user, '104', '12');
     await user.click(document.body);
 
-    expect(tagOnCard('104')).toBeInTheDocument();
-    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagField()).toHaveValue('12');
+    expect(tagField()).toBeValid();
+    expect(screen.getAllByRole('button', { name: /^#12/ })).toHaveLength(6);
+    await user.click(screen.getByRole('button', { name: /^#125/ }));
+    expect(tagOnCard('125')).toBeInTheDocument();
+  });
+
+  it('marks the field as an error when the operator taps outside and no tag matches, until the text changes', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '999');
+    expect(tagField()).toBeValid();
+    await user.click(document.body);
+
+    expect(tagField()).toBeInvalid();
+    expect(tagField()).toHaveAccessibleDescription('Ninguna caravana coincide con 999.');
+    expect(screen.queryByRole('button', { name: /^Cambiar caravana/ })).not.toBeInTheDocument();
+
+    await user.type(tagField(), '{Backspace}');
+    expect(tagField()).toBeValid();
   });
 
   it('offers to correct a tag already weighed today instead of jumping to it', async () => {

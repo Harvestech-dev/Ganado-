@@ -20,12 +20,15 @@ interface TagEditorProps {
 
 /**
  * The tag on the card on top, which turns into a field when tapped: animals rarely enter the chute in tag order.
- * Enter goes to the exact tag (or the only match); otherwise the matches are listed as large buttons.
- * Escape or leaving the field puts the tag back, on the same animal.
+ * Enter, or leaving the field, goes to the exact tag (or the only match): the iPhone number pad has no Enter key.
+ * Otherwise the matches stay listed as large buttons, and a tag nothing matches is marked as an error.
+ * Escape, or leaving the field empty, puts the tag back, on the same animal.
  */
 export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEditorProps) {
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState('');
+  // Left with a tag nothing matches: an error until the text changes.
+  const [unmatched, setUnmatched] = useState(false);
   // Escape gives the focus back to the tag, so a keyboard user does not lose their place.
   const refocus = useRef(false);
   const statusId = useId();
@@ -40,6 +43,7 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
   const close = () => {
     setEditing(false);
     setQuery('');
+    setUnmatched(false);
   };
 
   if (!editing) {
@@ -77,15 +81,18 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
       close();
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const [first] = matches;
-      const exact = first && first.tag.toLowerCase() === wanted;
-      if (first && (exact || matches.length === 1)) pick(first);
+      const chosen = chosenOf(matches, wanted);
+      if (chosen) pick(chosen);
     }
   };
 
-  // Tapping anywhere outside the field and its matches puts the tag back.
+  // Tapping anywhere outside the field and its matches settles what was typed, as Enter does.
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) close();
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    const chosen = chosenOf(matches, wanted);
+    if (!wanted) close();
+    else if (chosen) pick(chosen);
+    else if (matches.length === 0) setUnmatched(true);
   };
 
   return (
@@ -97,15 +104,19 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
         aria-label="Ir a caravana"
         aria-describedby={statusId}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setUnmatched(false);
+        }}
         onKeyDown={handleKeyDown}
+        aria-invalid={unmatched}
         inputMode={numericTags ? 'numeric' : 'text'}
         enterKeyHint="go"
         autoComplete="off"
         placeholder={`#${animal.tag}`}
-        className="min-h-16 w-full rounded-control border-2 border-ink bg-surface px-3 font-mono text-5xl font-bold tabular-nums text-ink placeholder:text-ink-muted"
+        className={`min-h-16 w-full rounded-control border-2 bg-surface px-3 font-mono text-5xl font-bold tabular-nums text-ink placeholder:text-ink-muted ${unmatched ? 'border-error' : 'border-ink'}`}
       />
-      <p id={statusId} role="status" className="text-sm font-semibold text-ink-muted empty:hidden">
+      <p id={statusId} role="status" className={`text-sm font-semibold empty:hidden ${unmatched ? 'text-error' : 'text-ink-muted'}`}>
         {wanted && describeMatches(query.trim(), matches.length, shown.length)}
       </p>
       {shown.length > 0 && (
@@ -118,6 +129,13 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
       )}
     </div>
   );
+}
+
+/** The animal the typed tag settles on: the exact tag, or the only match. None while several match. */
+function chosenOf(matches: AnimalOverview[], wanted: string): AnimalOverview | undefined {
+  const [first] = matches;
+  if (!first) return undefined;
+  return first.tag.toLowerCase() === wanted || matches.length === 1 ? first : undefined;
 }
 
 /** What the search found, said aloud and shown above the list. */
