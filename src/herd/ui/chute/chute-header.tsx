@@ -20,16 +20,23 @@ export function ChuteHeader({ lotName, animals, headingRef, onExit }: ChuteHeade
 
   return (
     <div className="space-y-2">
-      {/* The lot shares its row only with the way out, so a phone shows both whole; a long name gives way first. */}
-      <div className="flex items-center gap-3">
-        <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate font-headline text-base font-extrabold text-ink focus:outline-none">
+      {/*
+        A name that fits beside the way out shares its row. A longer one takes the whole row, up to two lines, and the
+        button moves below it: the end of a name is often what tells two lots apart ("… lote A", "… lote B").
+      */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="line-clamp-2 min-w-0 grow break-words font-headline text-base font-extrabold leading-snug text-ink focus:outline-none"
+        >
           <span className="sr-only">Modo manga ·</span> {lotName}
         </h1>
         {/* One plain press: leaving loses nothing, since the chute keeps the animal on top and the weight typed. */}
         <button
           type="button"
           onClick={onExit}
-          className="min-h-14 shrink-0 whitespace-nowrap rounded-control border-2 border-outline bg-surface px-4 font-headline font-bold text-ink hover:bg-surface-low"
+          className="ml-auto min-h-14 shrink-0 whitespace-nowrap rounded-control border-2 border-outline bg-surface px-4 font-headline font-bold text-ink hover:bg-surface-low"
         >
           Salir de manga
         </button>

@@ -86,7 +86,7 @@ export function WeightEntry({ input, origin, submitLabel, inputRef, onType, onNu
         <button
           type="submit"
           disabled={!ready}
-          className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-primary font-headline text-xl font-extrabold text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[74px] w-full items-center justify-center gap-2 rounded-control bg-primary px-5 py-3 text-center font-headline text-xl font-extrabold leading-tight text-balance text-on-primary shadow-lift transition-colors hover:bg-primary-hover active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitLabel}
         </button>
