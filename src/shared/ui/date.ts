@@ -18,3 +18,8 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'nu
 
 /** "6/12/2026". */
 export const formatDate = (date: Date) => dateFormat.format(date);
+
+const shortDateFormat = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'numeric' });
+
+/** Day and month only ("26/11"), where space is short and the year goes without saying. */
+export const formatShortDate = (date: Date) => shortDateFormat.format(date);

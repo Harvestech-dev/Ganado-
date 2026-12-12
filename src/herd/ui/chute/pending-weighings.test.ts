@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextPendingIndex, pendingOf } from './pending-weighings';
+import { nextPendingIndex, pendingOf, recentWeighings } from './pending-weighings';
 
 // Index:            0      1      2      3      4
 const line = [true, false, true, false, true].map((weighedToday, i) => ({ tag: String(101 + i), weighedToday }));
@@ -28,5 +28,24 @@ describe('nextPendingIndex', () => {
 describe('pendingOf', () => {
   it('keeps the animals not weighed today, in line order', () => {
     expect(pendingOf(line).map((animal) => animal.tag)).toEqual(['102', '104']);
+  });
+});
+
+describe('recentWeighings', () => {
+  const at = (hour: number) => new Date(2026, 11, 11, hour);
+  const herd = [
+    { tag: '101', weighedToday: true, lastWeighedAt: at(9) },
+    { tag: '102', weighedToday: false, lastWeighedAt: at(12) },
+    { tag: '103', weighedToday: true, lastWeighedAt: at(11) },
+    { tag: '104', weighedToday: true, lastWeighedAt: at(8) },
+    { tag: '105', weighedToday: true, lastWeighedAt: at(10) },
+  ];
+
+  it('lists the animals weighed today, the latest first, at most the number asked', () => {
+    expect(recentWeighings(herd, 3).map((animal) => animal.tag)).toEqual(['103', '105', '101']);
+  });
+
+  it('is empty when nobody was weighed today', () => {
+    expect(recentWeighings(herd.map((animal) => ({ ...animal, weighedToday: false })), 3)).toEqual([]);
   });
 });

@@ -14,3 +14,10 @@ export function nextPendingIndex(animals: InLine[], current: number): number | n
   }
   return null;
 }
+
+/** The animals weighed today, the latest first: the weighings the operator may still want to correct. */
+export const recentWeighings = <A extends InLine & { lastWeighedAt: Date }>(animals: A[], count: number): A[] =>
+  animals
+    .filter((animal) => animal.weighedToday)
+    .sort((a, b) => b.lastWeighedAt.getTime() - a.lastWeighedAt.getTime())
+    .slice(0, count);

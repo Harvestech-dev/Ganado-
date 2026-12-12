@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, Ref } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import type { AnimalOverview } from '../../application/animal-overview';
 import { AnimalCard } from './animal-card';
 
@@ -25,7 +25,8 @@ export interface LeavingCard {
 
 interface AnimalDeckProps {
   animal: AnimalOverview;
-  tagRef: Ref<HTMLParagraphElement>;
+  /** The tag on the card on top: the tag editor, so the operator can jump to another animal from it. */
+  tag: ReactNode;
   /** The next animal in line, shown on the first card waiting behind. */
   next: AnimalOverview | undefined;
   /** How many animals wait behind; past the next one, only their count shows, as blank cards. */
@@ -44,7 +45,7 @@ const tilt = (offsetPx: number) => Math.max(-MAX_TILT_DEG, Math.min(MAX_TILT_DEG
  * Presentational: the animal on top of a deck, the next ones in line peeking behind it.
  * Only the card on top is read and focused; the waiting cards and the one flying off are decoration.
  */
-export function AnimalDeck({ animal, tagRef, next, waiting, offsetPx, dragging, swipeHandlers, arrival, leaving, onLeft }: AnimalDeckProps) {
+export function AnimalDeck({ animal, tag, next, waiting, offsetPx, dragging, swipeHandlers, arrival, leaving, onLeft }: AnimalDeckProps) {
   // Share of a step the waiting cards have come forward, while dragging towards the next animal.
   const forward = Math.min(Math.max(-offsetPx, 0) / STEP_FORWARD_PX, 1);
   const settle = dragging ? '' : 'motion-safe:transition-transform';
@@ -90,7 +91,7 @@ export function AnimalDeck({ animal, tagRef, next, waiting, offsetPx, dragging, 
             arrival === 'next' ? 'motion-safe:animate-deck-rise' : arrival === 'previous' ? 'motion-safe:animate-deck-return' : undefined
           }
         >
-          <AnimalCard animal={animal} tagRef={tagRef} className="shadow-lift" />
+          <AnimalCard animal={animal} tag={tag} className="shadow-lift" />
         </div>
       </div>
 

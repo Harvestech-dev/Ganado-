@@ -1,25 +1,50 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { getLotOverview } from '../../application/get-lot-overview';
 import { createInMemoryHerdStore } from '../../infrastructure/in-memory-herd-store';
 import type { AnimalOverview } from '../../application/animal-overview';
-import type { RegisterWeighingCommand } from '../../application/register-weighing';
+import type { RegisteredWeighing, RegisterWeighingCommand } from '../../application/register-weighing';
 import { createPilotSeed, PILOT_LOT_ID } from '../../infrastructure/seed';
 import { formatWeight } from '../../../shared/ui/format';
+import { formatShortDate } from '../../../shared/ui/date';
 import { ChuteView } from './chute-view';
+import { suggest } from './weight-input';
 
-/** The 30 calves of the pilot lot, #101 to #130, in that order. */
+/**
+ * The 30 calves of the pilot lot, #101 to #130, in that order. Here only #101 to #103 are weighed today
+ * (the pilot weighs more), so the line is #104 to #130.
+ */
 async function pilotAnimals() {
   const clock = () => new Date();
   const store = createInMemoryHerdStore(createPilotSeed(clock()));
-  return (await getLotOverview({ ...store, clock })({ lotId: PILOT_LOT_ID })).animals;
+  const { animals } = await getLotOverview({ ...store, clock })({ lotId: PILOT_LOT_ID });
+  return animals.map((animal) => ({ ...animal, weighedToday: Number(animal.tag) <= 103 }));
+}
+
+/** The chute as the app runs it: each save reloads the line, with the animal weighed now. */
+function LiveChute({ initial, onRegister }: { initial: AnimalOverview[]; onRegister(command: RegisterWeighingCommand): Promise<RegisteredWeighing> }) {
+  const [animals, setAnimals] = useState(initial);
+  const [clock] = useState(() => ({ now: Date.now() }));
+  const register = async (command: RegisterWeighingCommand) => {
+    const saved = await onRegister(command);
+    clock.now += 1000;
+    const weighedAt = new Date(clock.now);
+    setAnimals((line) =>
+      line.map((animal) =>
+        animal.id === command.animalId ? { ...animal, weighedToday: true, currentWeightKg: command.weightKg, lastWeighedAt: weighedAt } : animal,
+      ),
+    );
+    return saved;
+  };
+  return <ChuteView animals={animals} onRegister={register} />;
 }
 
 /**
  * Renders the chute on the pilot lot. `retag` maps a pilot tag to another one, for tags the pilot does not have;
- * `adjust` changes any other field. Saving succeeds without reloading the line, as when the reload fails.
+ * `adjust` changes any other field.
  */
 async function renderChute(retag: Record<string, string> = {}, adjust = (animal: AnimalOverview) => animal) {
   const user = userEvent.setup();
@@ -28,20 +53,23 @@ async function renderChute(retag: Record<string, string> = {}, adjust = (animal:
     tag: animals.find((animal) => animal.id === animalId)!.tag,
     weightKg,
   }));
-  render(<ChuteView animals={animals} onRegister={onRegister} />);
-  return { user, animals, search: screen.getByRole('textbox', { name: 'Ir a caravana' }) };
+  render(<LiveChute initial={animals} onRegister={onRegister} />);
+  const byTag = (tag: string) => animals.find((animal) => animal.tag === tag)!;
+  return { user, animals, onRegister, byTag };
 }
 
+/** Only these pilot tags are still to weigh today; every other animal is weighed. */
+const onlyPending =
+  (...tags: string[]) =>
+  (animal: AnimalOverview) => ({ ...animal, weighedToday: !tags.includes(animal.tag) });
+
 const saveButton = () => screen.getByRole('button', { name: /^Guardar y pasar al siguiente/ });
+const weightBox = () => screen.getByRole('textbox', { name: 'Peso actual' });
 
-/**
- * Text queries for the card on top of the deck. The cards waiting behind and the one flying off repeat a card's
- * text as inert decoration, so any query for what a card says goes through this option.
- */
-const ON_TOP = { ignore: '[inert] *, script, style' };
-
-/** The tag on the card on top of the deck. */
-const tagOnCard = (tag: string) => screen.getByText(`#${tag}`, { selector: 'p', ...ON_TOP });
+/** The tag on the card on top of the deck, a button that turns into the tag field. */
+const tagOnCard = (tag: string) => screen.getByRole('button', { name: `Cambiar caravana, actual ${tag}` });
+const tagField = () => screen.getByRole('textbox', { name: 'Ir a caravana' });
+const queryTagField = () => screen.queryByRole('textbox', { name: 'Ir a caravana' });
 
 /** The cards peeking behind the one on top, one per animal waiting next in line. */
 const waitingCards = () => screen.queryAllByTestId('deck-waiting');
@@ -49,84 +77,129 @@ const waitingCards = () => screen.queryAllByTestId('deck-waiting');
 /** The card a swipe to the next animal sends flying off the deck. */
 const leavingCard = () => screen.queryByTestId('deck-leaving');
 
-describe('ChuteView tag search', () => {
-  it('jumps straight to the tag typed when Enter is pressed, and empties the field', async () => {
-    const { user, search } = await renderChute();
+/** Opens the tag field on the card and types `text` in it. */
+async function typeTag(user: ReturnType<typeof userEvent.setup>, onCard: string, text: string) {
+  await user.click(tagOnCard(onCard));
+  await user.type(tagField(), text);
+}
 
-    await user.type(search, '120{Enter}');
+describe('ChuteView tag on the card', () => {
+  it('starts on the first animal still to weigh, its tag a button that says what it does', async () => {
+    await renderChute();
 
-    expect(tagOnCard('120')).toBeInTheDocument();
-    expect(screen.getByText(/Animal 20 de 30 en manga/)).toHaveTextContent('caravana #120');
-    expect(search).toHaveValue('');
+    expect(tagOnCard('104')).toHaveTextContent('#104');
+    expect(screen.getByText(/^Quedan 27/)).toHaveTextContent('caravana #104');
+  });
+
+  it('turns into a field when tapped, and jumps straight to the tag typed on Enter', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '120{Enter}');
+
+    expect(tagOnCard('120')).toHaveFocus();
+    expect(screen.getByText(/^Quedan 27/)).toHaveTextContent('caravana #120');
+    expect(queryTagField()).not.toBeInTheDocument();
   });
 
   it('lists the matching tags while typing, at most six, and says how many there are', async () => {
-    const { user, search } = await renderChute();
+    const { user } = await renderChute();
 
-    await user.type(search, '12');
+    await typeTag(user, '104', '12');
 
     const matches = screen.getAllByRole('button', { name: /^#1\d\d/ });
     expect(matches.map((button) => button.textContent?.slice(0, 4))).toEqual(['#120', '#121', '#122', '#123', '#124', '#125']);
-    expect(search).toHaveAccessibleDescription('Mostrando 6 de 11 caravanas. Seguí escribiendo para acotar.');
+    expect(tagField()).toHaveAccessibleDescription('Mostrando 6 de 11 caravanas. Seguí escribiendo para acotar.');
   });
 
   it('moves to a listed tag when it is tapped, and puts the focus on it', async () => {
-    const { user, search } = await renderChute();
+    const { user } = await renderChute();
 
-    await user.type(search, '#127');
-    expect(search).toHaveAccessibleDescription('1 caravana coincide.');
+    await typeTag(user, '104', '#127');
+    expect(tagField()).toHaveAccessibleDescription('1 caravana coincide.');
     await user.click(screen.getByRole('button', { name: /^#127/ }));
 
     expect(tagOnCard('127')).toHaveFocus();
-    expect(screen.queryByRole('button', { name: /^#127/ })).not.toBeInTheDocument();
-    expect(search).toHaveValue('');
+    expect(queryTagField()).not.toBeInTheDocument();
   });
 
   it('does not jump on Enter while several tags match and none is exact', async () => {
-    const { user, search } = await renderChute();
+    const { user } = await renderChute();
 
-    await user.type(search, '12{Enter}');
+    await typeTag(user, '104', '12{Enter}');
 
-    expect(tagOnCard('101')).toBeInTheDocument();
-    expect(search).toHaveValue('12');
+    expect(tagField()).toHaveValue('12');
     expect(screen.getAllByRole('button', { name: /^#12/ })).toHaveLength(6);
   });
 
   it('jumps on Enter to the exact tag among others that contain it, ignoring letter case and a leading #', async () => {
-    const { user, search } = await renderChute({ '105': 'A1', '106': 'A12' });
+    const { user } = await renderChute({ '105': 'A1', '106': 'A12' });
 
-    await user.type(search, '#a1{Enter}');
+    await typeTag(user, '104', '#a1{Enter}');
 
     expect(tagOnCard('A1')).toHaveFocus();
-    expect(screen.getByText(/Animal 5 de 30 en manga/)).toHaveTextContent('caravana #A1');
   });
 
   it('says when no tag matches, and stays on the same animal on Enter', async () => {
-    const { user, search } = await renderChute();
+    const { user } = await renderChute();
 
-    await user.type(search, '999{Enter}');
+    await typeTag(user, '104', '999{Enter}');
 
-    expect(search).toHaveAccessibleDescription('Ninguna caravana coincide con 999.');
-    expect(tagOnCard('101')).toBeInTheDocument();
+    expect(tagField()).toHaveAccessibleDescription('Ninguna caravana coincide con 999.');
   });
 
-  it('clears the search with Escape', async () => {
-    const { user, search } = await renderChute();
+  it('puts the tag back on Escape, on the same animal, with the focus on it', async () => {
+    const { user } = await renderChute();
 
-    await user.type(search, '12{Escape}');
+    await typeTag(user, '104', '12{Escape}');
 
-    expect(search).toHaveValue('');
+    expect(tagOnCard('104')).toHaveFocus();
     expect(screen.queryByRole('button', { name: /^#12/ })).not.toBeInTheDocument();
   });
 
-  it('still steps through the line with Anterior and Siguiente', async () => {
+  it('keeps the focus in the tag field when a match is pressed, so a browser that does not focus buttons (Safari) still lands the tap', async () => {
     const { user } = await renderChute();
 
-    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await typeTag(user, '104', '12');
+    const match = screen.getByRole('button', { name: /^#120/ });
 
-    expect(tagOnCard('102')).toBeInTheDocument();
-    expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+    // fireEvent returns false when the press's default (moving the focus out of the field) was prevented.
+    expect(fireEvent.mouseDown(match)).toBe(false);
+    // With the focus kept, the editor stays open until the click lands, and the click picks the match.
+    fireEvent.mouseUp(match);
+    fireEvent.click(match);
+    expect(tagOnCard('120')).toBeInTheDocument();
+  });
+
+  it('puts the tag back when the operator taps outside it', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '12');
+    await user.click(document.body);
+
+    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('offers to correct a tag already weighed today instead of jumping to it', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '102');
+    const choice = screen.getByRole('button', { name: /^#102/ });
+    expect(choice).toHaveTextContent('Ya pesado hoy · ✎ Corregir');
+    await user.click(choice);
+
+    expect(screen.getByText(/Corrigiendo #102/)).toBeInTheDocument();
+  });
+
+  it('shows only the last weighing and its date on the card, not the expected weight nor the gain', async () => {
+    const { byTag } = await renderChute();
+    const animal = byTag('104');
+
+    expect(screen.getByText(/^Último pesaje:/, { ignore: '[inert] *' })).toHaveTextContent(
+      `Último pesaje: ${formatWeight(animal.currentWeightKg)} · ${formatShortDate(animal.lastWeighedAt)}`,
+    );
+    const card = tagOnCard('104').closest('.border-l-primary')!;
+    expect(card).not.toHaveTextContent(/Esperado|GDP/);
   });
 });
 
@@ -147,92 +220,97 @@ function endAnimation(element: Element) {
   fireEvent(element, new Event('webkitAnimationEnd', { bubbles: true }));
 }
 
-describe('ChuteView swipe on the card', () => {
-  it('moves to the next animal when the card is swiped left, and back when swiped right', async () => {
-    await renderChute();
+describe('ChuteView swipe through the pending animals', () => {
+  it('skips the animals already weighed today, both ways', async () => {
+    await renderChute({}, onlyPending('104', '107', '110'));
 
-    swipe(tagOnCard('101'), -120);
-    expect(tagOnCard('102')).toBeInTheDocument();
-    expect(screen.getByText(/Animal 2 de 30 en manga/)).toHaveTextContent('caravana #102');
+    swipe(tagOnCard('104'), -120);
+    expect(tagOnCard('107')).toBeInTheDocument();
+    expect(screen.getByText(/^Quedan 3/)).toHaveTextContent('caravana #107');
 
-    swipe(tagOnCard('102'), 120);
-    expect(tagOnCard('101')).toBeInTheDocument();
+    swipe(tagOnCard('107'), 120);
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('steps through the pending animals with Anterior and Siguiente too', async () => {
+    const { user } = await renderChute({}, onlyPending('104', '107'));
+
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+
+    expect(tagOnCard('107')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
   });
 
   it('stays on the animal after a short drag', async () => {
     await renderChute();
 
-    swipe(tagOnCard('101'), -10);
+    swipe(tagOnCard('104'), -10);
 
-    expect(tagOnCard('101')).toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
   });
 
-  it('stays on the first animal when swiped right, and on the last when swiped left', async () => {
-    const { user, search } = await renderChute();
+  it('does not open the tag field when a drag ends on the tag', async () => {
+    await renderChute();
 
-    swipe(tagOnCard('101'), 120);
-    expect(tagOnCard('101')).toBeInTheDocument();
+    // Too short to change animal, long enough not to be a tap.
+    swipe(tagOnCard('104'), -20);
+    // The click a finger's drag may end with: a pointer click counts its taps.
+    fireEvent.click(tagOnCard('104'), { detail: 1 });
 
-    await user.type(search, '130{Enter}');
-    swipe(tagOnCard('130'), -120);
-    expect(tagOnCard('130')).toBeInTheDocument();
+    expect(queryTagField()).not.toBeInTheDocument();
+  });
+
+  it('stays on the first pending animal when swiped right, and on the last when swiped left', async () => {
+    await renderChute({}, onlyPending('104', '107'));
+
+    swipe(tagOnCard('104'), 120);
+    expect(tagOnCard('104')).toBeInTheDocument();
+
+    swipe(tagOnCard('104'), -120);
+    swipe(tagOnCard('107'), -120);
+    expect(tagOnCard('107')).toBeInTheDocument();
   });
 
   it('slides in only the animal a swipe brought, not the same one reached later with the buttons', async () => {
     const { user } = await renderChute();
     const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
 
-    swipe(tagOnCard('101'), -120);
-    expect(slidingIn('102')).not.toBeNull();
+    swipe(tagOnCard('104'), -120);
+    expect(slidingIn('105')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Anterior' }));
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    expect(slidingIn('102')).toBeNull();
+    expect(slidingIn('105')).toBeNull();
   });
 
-  it('shows in place an animal a swipe brought, when the tag search jumps back to it', async () => {
-    const { user, search } = await renderChute();
+  it('shows in place an animal a swipe brought, when the tag field jumps back to it', async () => {
+    const { user } = await renderChute();
     const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
 
-    swipe(tagOnCard('101'), -120);
-    await user.type(search, '120{Enter}');
-    await user.type(search, '102{Enter}');
+    swipe(tagOnCard('104'), -120);
+    await typeTag(user, '105', '120{Enter}');
+    await typeTag(user, '120', '105{Enter}');
 
-    expect(slidingIn('102')).toBeNull();
+    expect(slidingIn('105')).toBeNull();
   });
 
-  it('shows in place an animal a swipe brought, when saving moves back to it', async () => {
-    // Only #104 and #105 are pending; saving does not reload the line, so #104 stays pending after it is saved.
-    const { user } = await renderChute({}, (animal) => ({ ...animal, weighedToday: !['104', '105'].includes(animal.tag) }));
-    const slidingIn = (tag: string) => tagOnCard(tag).closest('[class*="animate-deck-"]');
-
-    swipe(tagOnCard('101'), -120);
-    swipe(tagOnCard('102'), -120);
-    swipe(tagOnCard('103'), -120);
-    await user.click(saveButton());
-    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
-    await user.click(saveButton());
-    expect(await screen.findByText(/^Caravana #105 registrada/)).toBeInTheDocument();
-
-    expect(slidingIn('104')).toBeNull();
-  });
-
-  it('stacks up to two animals waiting behind the card, fewer at the end of the line', async () => {
-    const { user, search } = await renderChute();
+  it('stacks up to two pending animals waiting behind the card, fewer at the end of the line', async () => {
+    const { user } = await renderChute();
     expect(waitingCards()).toHaveLength(2);
 
-    await user.type(search, '129{Enter}');
+    await typeTag(user, '104', '129{Enter}');
     expect(waitingCards()).toHaveLength(1);
 
-    await user.type(search, '130{Enter}');
+    await typeTag(user, '129', '130{Enter}');
     expect(waitingCards()).toHaveLength(0);
   });
 
-  it('shows the next animal on the first card waiting, so a drag reveals it, out of reach of the focus and screen readers', async () => {
-    await renderChute();
+  it('shows the next pending animal on the first card waiting, out of reach of the focus and screen readers', async () => {
+    await renderChute({}, onlyPending('104', '108', '109'));
 
     const [first, second] = waitingCards();
-    expect(within(first).getByText('#102')).toBeInTheDocument();
+    expect(within(first).getByText('#108')).toBeInTheDocument();
     expect(first).toHaveAttribute('inert');
     expect(first).toHaveAttribute('aria-hidden', 'true');
     expect(second).toBeEmptyDOMElement();
@@ -241,10 +319,10 @@ describe('ChuteView swipe on the card', () => {
   it('flies the card that was on top off the deck after a swipe to the next animal, then drops it', async () => {
     await renderChute();
 
-    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('104'), -120);
 
     const leaving = leavingCard()!;
-    expect(within(leaving).getByText('#101')).toBeInTheDocument();
+    expect(within(leaving).getByText('#104')).toBeInTheDocument();
     expect(leaving).toHaveAttribute('inert');
     expect(leaving).toHaveAttribute('aria-hidden', 'true');
     endAnimation(leaving);
@@ -254,8 +332,8 @@ describe('ChuteView swipe on the card', () => {
   it('keeps the card flying off while an animation inside it ends, and drops it when its own ends', async () => {
     await renderChute();
 
-    swipe(tagOnCard('101'), -120);
-    endAnimation(within(leavingCard()!).getByText('#101'));
+    swipe(tagOnCard('104'), -120);
+    endAnimation(within(leavingCard()!).getByText('#104'));
     expect(leavingCard()).toBeInTheDocument();
 
     endAnimation(leavingCard()!);
@@ -265,17 +343,17 @@ describe('ChuteView swipe on the card', () => {
   it('puts the animal a swipe brought on a fresh card, not on the one still holding the drag', async () => {
     await renderChute();
     // A fresh card starts upright where it belongs; the dragged one would glide back from where the finger left it.
-    const dragged = tagOnCard('101').closest('.touch-pan-y');
+    const dragged = tagOnCard('104').closest('.touch-pan-y');
 
-    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('104'), -120);
 
-    expect(tagOnCard('102').closest('.touch-pan-y')).not.toBe(dragged);
+    expect(tagOnCard('105').closest('.touch-pan-y')).not.toBe(dragged);
   });
 
   it('drops the card flying off as soon as the operator moves another way', async () => {
     const { user } = await renderChute();
 
-    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('104'), -120);
     await user.click(screen.getByRole('button', { name: 'Siguiente' }));
 
     expect(leavingCard()).not.toBeInTheDocument();
@@ -284,28 +362,76 @@ describe('ChuteView swipe on the card', () => {
   it('brings the previous animal back on top of the deck, with no card flying off', async () => {
     await renderChute();
 
-    swipe(tagOnCard('101'), -120);
+    swipe(tagOnCard('104'), -120);
     endAnimation(leavingCard()!);
-    swipe(tagOnCard('102'), 120);
+    swipe(tagOnCard('105'), 120);
 
-    expect(tagOnCard('101').closest('[class*="animate-deck-return"]')).not.toBeNull();
+    expect(tagOnCard('104').closest('[class*="animate-deck-return"]')).not.toBeNull();
     expect(leavingCard()).not.toBeInTheDocument();
   });
 
   it('keeps the weight typed for an animal after swiping away and back', async () => {
     const { user } = await renderChute();
-    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
-    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.type(weightBox(), '3');
 
-    swipe(tagOnCard('101'), -120);
-    swipe(tagOnCard('102'), 120);
+    swipe(tagOnCard('104'), -120);
+    swipe(tagOnCard('105'), 120);
 
-    expect(screen.getByText('3', { selector: 'output' })).toBeInTheDocument();
+    expect(weightBox()).toHaveValue('0,3');
+  });
+});
+
+describe('ChuteView weight box', () => {
+  it('starts from the expected weight, said to be a suggestion', async () => {
+    const { byTag } = await renderChute();
+
+    expect(weightBox()).toHaveValue(suggest(byTag('104').projectedWeightTodayKg).text);
+    expect(weightBox()).toHaveAccessibleDescription('Sugerido: esperado hoy');
+  });
+
+  it('reads the last digit typed as the decimal, replacing the suggestion', async () => {
+    const { user } = await renderChute();
+
+    await user.type(weightBox(), '385');
+    expect(weightBox()).toHaveValue('38,5');
+
+    await user.type(weightBox(), '0');
+    expect(weightBox()).toHaveValue('385,0');
+  });
+
+  it('saves with the keyboard Ir key, as with the button', async () => {
+    const { user, onRegister, byTag } = await renderChute();
+
+    await user.type(weightBox(), '3850{Enter}');
+
+    expect(onRegister).toHaveBeenCalledWith({ animalId: byTag('104').id, weightKg: 385, confirmImplausible: false });
+    expect(await screen.findByText('Caravana #104 registrada: 385 kg')).toBeInTheDocument();
+  });
+
+  it('adds and subtracts half a kilo', async () => {
+    const { user } = await renderChute();
+    await user.type(weightBox(), '3850');
+
+    await user.click(screen.getByRole('button', { name: 'Sumar medio kilo' }));
+    expect(weightBox()).toHaveValue('385,5');
+    await user.click(screen.getByRole('button', { name: 'Restar medio kilo' }));
+    await user.click(screen.getByRole('button', { name: 'Restar medio kilo' }));
+    expect(weightBox()).toHaveValue('384,5');
+  });
+
+  it('has no keypad of its own and no Limpiar, the phone keyboard does it', async () => {
+    await renderChute();
+
+    expect(screen.queryByRole('button', { name: 'Limpiar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Borrar' })).not.toBeInTheDocument();
+    expect(weightBox()).toHaveAttribute('inputmode', 'numeric');
+    expect(weightBox()).toHaveAttribute('enterkeyhint', 'go');
   });
 });
 
 describe('ChuteView weighings of the day', () => {
-  it('shows how many animals were weighed today', async () => {
+  it('shows how many animals were weighed today, with no pending list to open', async () => {
     const { animals } = await renderChute();
     const weighed = animals.filter((animal) => animal.weighedToday).length;
 
@@ -313,69 +439,92 @@ describe('ChuteView weighings of the day', () => {
     expect(progress).toHaveAttribute('aria-valuenow', String(weighed));
     expect(progress).toHaveAttribute('aria-valuemax', String(animals.length));
     expect(screen.getByText(`Pesados hoy: ${weighed} de ${animals.length}`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Ver pendientes/ })).not.toBeInTheDocument();
   });
 
-  it('says on the card whether the animal was weighed today, with its weight, or is still pending', async () => {
-    const { user, animals } = await renderChute();
-
-    expect(screen.getByText(`Pesado hoy · ${formatWeight(animals[0].currentWeightKg)}`, ON_TOP)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
-
-    expect(tagOnCard('104')).toBeInTheDocument();
-    expect(screen.getByText('Pendiente de pesar hoy', ON_TOP)).toBeInTheDocument();
-  });
-
-  it('moves to the next animal still pending after saving, skipping the ones weighed today', async () => {
+  it('moves to the next pending animal after saving, and the saved one leaves the line', async () => {
     const { user } = await renderChute();
 
     await user.click(saveButton());
 
-    expect(await screen.findByText(/^Caravana #101 registrada/)).toBeInTheDocument();
-    expect(tagOnCard('104')).toBeInTheDocument();
+    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
+    expect(tagOnCard('105')).toBeInTheDocument();
+    expect(screen.getByText(/^Quedan 26/)).toBeInTheDocument();
   });
 
   it('goes back to the first pending animal after saving the last one in line', async () => {
-    const { user, search } = await renderChute();
+    const { user } = await renderChute();
 
-    await user.type(search, '130{Enter}');
+    await typeTag(user, '104', '130{Enter}');
     await user.click(saveButton());
 
     expect(await screen.findByText(/^Caravana #130 registrada/)).toBeInTheDocument();
     expect(tagOnCard('104')).toBeInTheDocument();
   });
 
-  it('lists the pending tags on demand, and jumps to the one tapped', async () => {
-    const { user, animals } = await renderChute();
-    const pending = animals.filter((animal) => !animal.weighedToday);
-    const toggle = screen.getByRole('button', { name: `Ver pendientes (${pending.length})` });
+  it('lists the last three weighings of the day, the latest first', async () => {
+    const { user } = await renderChute();
 
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const list = screen.getByRole('list', { name: 'Caravanas pendientes' });
-    expect(within(list).getAllByRole('button').map((button) => button.textContent?.slice(0, 4))).toEqual(pending.map((animal) => `#${animal.tag}`));
+    await user.type(weightBox(), '3001{Enter}');
+    await screen.findByText(/^Caravana #104 registrada/);
+    await user.type(weightBox(), '3102{Enter}');
+    await screen.findByText(/^Caravana #105 registrada/);
 
-    await user.click(within(list).getByRole('button', { name: /^#120/ }));
-
-    expect(tagOnCard('120')).toHaveFocus();
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const recent = screen.getByRole('region', { name: 'Últimos pesajes' });
+    expect(within(recent).getAllByRole('listitem').map((row) => row.textContent?.split('✎')[0].trim())).toEqual([
+      `#105 · ${formatWeight(310.2)}`,
+      `#104 · ${formatWeight(300.1)}`,
+      expect.stringMatching(/^#10[1-3] · /),
+    ]);
   });
 
-  it('marks the tags weighed today in the search results', async () => {
-    const { user, search } = await renderChute();
+  it('corrects a recent weighing and goes back to the pending animal', async () => {
+    const { user, onRegister, byTag } = await renderChute();
+    await user.type(weightBox(), '3001{Enter}');
+    await screen.findByText(/^Caravana #104 registrada/);
 
-    await user.type(search, '10');
+    await user.click(screen.getByRole('button', { name: 'Editar #104' }));
+    expect(screen.getByText(/Corrigiendo #104/)).toBeInTheDocument();
+    expect(weightBox()).toHaveValue('300,1');
+    expect(weightBox()).toHaveAccessibleDescription('Guardado hoy');
+    expect(weightBox()).toHaveFocus();
 
-    expect(screen.getByRole('button', { name: /^#101/ })).toHaveTextContent('Pesado hoy');
-    expect(screen.getByRole('button', { name: /^#104/ })).not.toHaveTextContent('Pesado hoy');
+    await user.type(weightBox(), '3010');
+    await user.click(screen.getByRole('button', { name: 'Guardar corrección' }));
+
+    expect(onRegister).toHaveBeenLastCalledWith({ animalId: byTag('104').id, weightKg: 301, confirmImplausible: false });
+    expect(await screen.findByText('Caravana #104 corregida: 301 kg')).toBeInTheDocument();
+    expect(screen.queryByText(/Corrigiendo/)).not.toBeInTheDocument();
+    expect(tagOnCard('105')).toBeInTheDocument();
   });
 
-  it('says when every animal is weighed today, instead of offering the pending list', async () => {
+  it('cancels a correction without saving, back on the pending animal', async () => {
+    const { user, onRegister } = await renderChute();
+
+    await user.click(screen.getByRole('button', { name: 'Editar #103' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(onRegister).not.toHaveBeenCalled();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
+  it('says when every animal is weighed today, with no card to weigh, and keeps the recent weighings', async () => {
     await renderChute({}, (animal) => ({ ...animal, weighedToday: true }));
 
     expect(screen.getByText('✓ Todos los animales pesados hoy')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Ver pendientes/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cambiar caravana/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Peso actual' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Últimos pesajes' })).toBeInTheDocument();
+  });
+
+  it('shows the outcome of a save floating over the screen, closed by tapping it', async () => {
+    const { user } = await renderChute();
+
+    await user.click(saveButton());
+    const notice = await screen.findByRole('button', { name: /^Caravana #104 registrada/ });
+    expect(notice.closest('[role="status"]')).toHaveClass('fixed');
+
+    await user.click(notice);
+    expect(screen.queryByText(/^Caravana #104 registrada/)).not.toBeInTheDocument();
   });
 });
