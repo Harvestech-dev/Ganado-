@@ -148,9 +148,9 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
   );
 }
 
-/** A control whose click acts at once. */
+/** A control whose click acts at once. A disabled one does nothing, so it is not. */
 function isAction(element: Element): boolean {
-  return element.closest('button, a[href], [role="button"]') !== null;
+  return element.closest('button:not(:disabled), a[href], [role="button"]:not([aria-disabled="true"])') !== null;
 }
 
 /** The animal the typed tag settles on: the exact tag, or the only match. None while several match. */

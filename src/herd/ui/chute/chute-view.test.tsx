@@ -224,6 +224,18 @@ describe('ChuteView tag on the card', () => {
     expect(tagOnCard('104')).toBeInTheDocument();
   });
 
+  it('still settles the typed tag after a press on a disabled button, which does nothing', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    const previous = screen.getByRole('button', { name: /Anterior/ });
+    expect(previous).toBeDisabled();
+    fireEvent.pointerDown(previous);
+    fireEvent.focusOut(tagField(), { relatedTarget: null });
+
+    expect(tagOnCard('127')).toBeInTheDocument();
+  });
+
   it('opens the correction when the operator taps outside on a tag already weighed today', async () => {
     const { user } = await renderChute();
 
