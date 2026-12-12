@@ -32,6 +32,20 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
   // Escape gives the focus back to the tag, so a keyboard user does not lose their place.
   const refocus = useRef(false);
   const statusId = useId();
+  const container = useRef<HTMLDivElement>(null);
+  // Whether the press that took the focus away was on a button outside: Safari never focuses a tapped button, so
+  // the blur alone cannot tell a tap on Guardar from a tap on the page.
+  const pressedAction = useRef(false);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onPress = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      pressedAction.current = !!target && !container.current?.contains(target) && isAction(target);
+    };
+    document.addEventListener('pointerdown', onPress, true);
+    return () => document.removeEventListener('pointerdown', onPress, true);
+  }, [editing]);
 
   useEffect(() => {
     if (!editing && refocus.current) {
@@ -86,18 +100,21 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
     }
   };
 
-  // Tapping anywhere outside the field and its matches settles what was typed, as Enter does.
+  // Tapping outside the field and its matches settles what was typed, as Enter does. A button tapped outside
+  // (Guardar, ±0,5, Anterior) puts the tag back instead: its click would act at once on an animal nobody saw.
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget)) return;
+    const action = pressedAction.current || (event.relatedTarget instanceof Element && isAction(event.relatedTarget));
+    pressedAction.current = false;
     const chosen = chosenOf(matches, wanted);
-    if (!wanted) close();
+    if (!wanted || action) close();
     else if (chosen) pick(chosen);
     else if (matches.length === 0) setUnmatched(true);
   };
 
   return (
     // The card under it swipes: a finger on the field or its matches is typing or picking, never a swipe.
-    <div className="space-y-2" onBlur={handleBlur} onPointerDown={(event) => event.stopPropagation()}>
+    <div ref={container} className="space-y-2" onBlur={handleBlur} onPointerDown={(event) => event.stopPropagation()}>
       <input
         type="text"
         autoFocus
@@ -129,6 +146,11 @@ export function TagEditor({ animal, animals, tagRef, onJump, onCorrect }: TagEdi
       )}
     </div>
   );
+}
+
+/** A control whose click acts at once. */
+function isAction(element: Element): boolean {
+  return element.closest('button, a[href], [role="button"]') !== null;
 }
 
 /** The animal the typed tag settles on: the exact tag, or the only match. None while several match. */

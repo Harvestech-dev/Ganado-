@@ -203,6 +203,27 @@ describe('ChuteView tag on the card', () => {
     expect(weightBox()).toHaveFocus();
   });
 
+  it('puts the tag back without moving when the operator taps a button outside, so Guardar never saves the typed tag unseen', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/^Caravana #104 registrada/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Caravana #127 registrada/)).not.toBeInTheDocument();
+  });
+
+  it('puts the tag back without moving when a button is pressed on Safari, which leaves the field with no new focus', async () => {
+    const { user } = await renderChute();
+
+    await typeTag(user, '104', '127');
+    fireEvent.pointerDown(saveButton());
+    fireEvent.focusOut(tagField(), { relatedTarget: null });
+
+    expect(queryTagField()).not.toBeInTheDocument();
+    expect(tagOnCard('104')).toBeInTheDocument();
+  });
+
   it('opens the correction when the operator taps outside on a tag already weighed today', async () => {
     const { user } = await renderChute();
 
